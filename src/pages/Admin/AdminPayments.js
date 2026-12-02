@@ -10,6 +10,7 @@ import { alpha } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 
 const PAYMENT_STATUS_CONFIG = {
@@ -112,7 +113,7 @@ const AdminPayments = () => {
       setDialogOpen(false);
       loadPayments();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Refund Failed", text: e.message });
+      Swal.fire({ icon: "error", title: "Refund Failed", text: getErrorMessage(e) });
     }
   };
 

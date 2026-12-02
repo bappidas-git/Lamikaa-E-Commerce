@@ -9,6 +9,7 @@ import {
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 
@@ -86,7 +87,7 @@ const AdminCoupons = () => {
       Swal.fire({ icon: "success", title: editingCoupon ? "Coupon updated" : "Coupon created", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2500 });
       loadCoupons();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -98,7 +99,7 @@ const AdminCoupons = () => {
       Swal.fire({ icon: "success", title: "Deleted", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
       loadCoupons();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 

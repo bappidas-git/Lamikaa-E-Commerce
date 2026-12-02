@@ -31,6 +31,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { isPlaceholder, placeholderToken } from "../../utils/placeholders";
 
@@ -160,7 +161,7 @@ const AdminAnnouncements = () => {
       setRows((Array.isArray(data) ? data : []).slice().sort(bySortOrder));
     } catch (error) {
       console.error("Error loading announcements:", error);
-      toast("error", "Could not load the announcements", error.message);
+      toast("error", "Could not load the announcements", getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -231,7 +232,7 @@ const AdminAnnouncements = () => {
       toast("success", editing ? "Announcement updated" : "Announcement added");
     } catch (error) {
       console.error("Error saving announcement:", error);
-      toast("error", "Could not save the announcement", error.message);
+      toast("error", "Could not save the announcement", getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -257,7 +258,7 @@ const AdminAnnouncements = () => {
       });
     } catch (error) {
       console.error("Error toggling announcement:", error);
-      toast("error", "Could not update the announcement", error.message);
+      toast("error", "Could not update the announcement", getErrorMessage(error));
       load(); // roll back to server truth
     } finally {
       setBusy(false);
@@ -286,7 +287,7 @@ const AdminAnnouncements = () => {
       toast("success", "Announcement deleted");
     } catch (error) {
       console.error("Error deleting announcement:", error);
-      toast("error", "Could not delete the announcement", error.message);
+      toast("error", "Could not delete the announcement", getErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -309,7 +310,7 @@ const AdminAnnouncements = () => {
       );
     } catch (error) {
       console.error("Error reordering announcements:", error);
-      toast("error", "Could not save the new order", error.message);
+      toast("error", "Could not save the new order", getErrorMessage(error));
       load();
     } finally {
       setBusy(false);

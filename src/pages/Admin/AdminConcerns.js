@@ -28,6 +28,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 
 // =============================================================================
@@ -104,7 +105,7 @@ const AdminConcerns = () => {
       setProducts(Array.isArray(catalogue) ? catalogue : []);
     } catch (error) {
       console.error("Error loading concerns:", error);
-      toast("error", "Could not load the concerns", error.message);
+      toast("error", "Could not load the concerns", getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -225,7 +226,7 @@ const AdminConcerns = () => {
       toast("success", editing ? "Concern updated" : "Concern created");
     } catch (error) {
       console.error("Error saving concern:", error);
-      toast("error", "Could not save the concern", error.message);
+      toast("error", "Could not save the concern", getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -267,7 +268,7 @@ const AdminConcerns = () => {
       toast("success", "Concern deleted");
     } catch (error) {
       console.error("Error deleting concern:", error);
-      toast("error", "Could not delete the concern", error.message);
+      toast("error", "Could not delete the concern", getErrorMessage(error));
     } finally {
       setBusy(false);
     }

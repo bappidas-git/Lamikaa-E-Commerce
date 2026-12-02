@@ -12,6 +12,7 @@ import { Icon } from "@iconify/react";
 import { useCart } from "../../hooks/useCart";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { onImageError, PLACEHOLDER_IMG, productPath } from "../../utils/helpers";
 import { cld } from "../../utils/cloudinary";
 import { ROUTES } from "../../utils/constants";
@@ -235,7 +236,7 @@ const CartDrawer = ({ open, onClose }) => {
       setCouponError("");
     } catch (error) {
       setCouponApplied(null);
-      setCouponError(error.message || "That code isn't valid.");
+      setCouponError(getErrorMessage(error) || "That code isn't valid.");
     } finally {
       setApplying(false);
     }

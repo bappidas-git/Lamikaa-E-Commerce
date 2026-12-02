@@ -25,6 +25,7 @@ import { alpha } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { formatCurrency, getProductMinPrice, getProductMaxDiscount } from "../../utils/helpers";
 import { normalizeDealsConfig } from "../../utils/dealsConfig";
 import { plateSrc } from "../../utils/product";
@@ -360,7 +361,7 @@ const AdminSpecialOffers = () => {
       load();
     } catch (error) {
       console.error("Error saving deals config:", error);
-      setSnackbar({ open: true, message: error.message || "Failed to save", severity: "error" });
+      setSnackbar({ open: true, message: getErrorMessage(error) || "Failed to save", severity: "error" });
     } finally {
       setSaving(false);
     }

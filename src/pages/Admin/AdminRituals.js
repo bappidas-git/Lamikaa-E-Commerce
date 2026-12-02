@@ -33,6 +33,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { fillSrc } from "../../utils/product";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import MarkdownField, { ContentHelp } from "./components/MarkdownField";
@@ -258,7 +259,7 @@ const AdminRituals = () => {
       setCategories(Array.isArray(cats) ? cats : []);
     } catch (error) {
       console.error("Error loading rituals:", error);
-      toast("error", "Could not load the rituals", error.message);
+      toast("error", "Could not load the rituals", getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -454,7 +455,7 @@ const AdminRituals = () => {
       toast("success", editing ? "Ritual updated" : "Ritual created");
     } catch (error) {
       console.error("Error saving ritual:", error);
-      toast("error", "Could not save the ritual", error.message);
+      toast("error", "Could not save the ritual", getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -469,7 +470,7 @@ const AdminRituals = () => {
       await apiService.admin.updateRitual(ritual.id, { ...ritual, isActive });
     } catch (error) {
       console.error("Error toggling ritual:", error);
-      toast("error", "Could not update the ritual", error.message);
+      toast("error", "Could not update the ritual", getErrorMessage(error));
       load(); // roll back to server truth
     } finally {
       setBusy(false);
@@ -493,7 +494,7 @@ const AdminRituals = () => {
       toast("success", "Ritual deleted");
     } catch (error) {
       console.error("Error deleting ritual:", error);
-      toast("error", "Could not delete the ritual", error.message);
+      toast("error", "Could not delete the ritual", getErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -515,7 +516,7 @@ const AdminRituals = () => {
       );
     } catch (error) {
       console.error("Error reordering rituals:", error);
-      toast("error", "Could not save the new order", error.message);
+      toast("error", "Could not save the new order", getErrorMessage(error));
       load();
     } finally {
       setBusy(false);

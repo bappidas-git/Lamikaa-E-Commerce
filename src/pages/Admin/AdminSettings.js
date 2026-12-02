@@ -25,6 +25,7 @@ import {
 import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { normalizeHeroConfig } from "../../utils/heroConfig";
 import { normalizeFaqs } from "../../utils/faqs";
@@ -278,7 +279,7 @@ const AdminSettings = () => {
       console.error("Error saving settings:", error);
       setSnackbar({
         open: true,
-        message: error.response?.data?.message || error.message || "Failed to save settings",
+        message: getErrorMessage(error) || "Failed to save settings",
         severity: "error",
       });
     } finally {
@@ -318,7 +319,7 @@ const AdminSettings = () => {
       console.error("Error saving social links:", error);
       setSnackbar({
         open: true,
-        message: error.response?.data?.message || error.message || "Failed to save social links",
+        message: getErrorMessage(error) || "Failed to save social links",
         severity: "error",
       });
     } finally {

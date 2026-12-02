@@ -25,6 +25,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import ListEditor from "./components/ListEditor";
 // The markdown-lite textarea + <ContentBlocks> preview, and the grammar/token
@@ -743,7 +744,7 @@ const AdminContent = () => {
       );
     } catch (error) {
       console.error("Error loading site content:", error);
-      toast("error", "Could not load the site content", error.message);
+      toast("error", "Could not load the site content", getErrorMessage(error));
       setContent({});
     } finally {
       setLoading(false);
@@ -827,7 +828,7 @@ const AdminContent = () => {
       toast("success", `${section.label} saved`);
     } catch (error) {
       console.error("Error saving site content:", error);
-      toast("error", "Could not save the section", error.message);
+      toast("error", "Could not save the section", getErrorMessage(error));
     } finally {
       setSaving(false);
     }

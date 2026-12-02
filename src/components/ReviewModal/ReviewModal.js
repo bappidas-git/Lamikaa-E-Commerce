@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Button, Modal } from "../ui";
 import CloudinaryImage from "../ui/CloudinaryImage";
+import { getRejectionMessage } from "../../utils/errorMessage";
 import {
   readImageFile,
   IMAGE_ACCEPT,
@@ -236,7 +237,8 @@ const ReviewModal = ({
         photos,
       });
     } catch (e) {
-      setError("Something went wrong. Please try again.");
+      // The server's reason when it refused the review; the plain line otherwise.
+      setError(getRejectionMessage(e) || "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }

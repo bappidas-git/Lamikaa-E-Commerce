@@ -8,6 +8,7 @@ import {
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { plateSrc } from "../../utils/product";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 
@@ -139,7 +140,7 @@ const AdminCategories = () => {
     try {
       await apiService.admin.updateCategory(cat.id, { ...cat, showInMainMenu, menuOrder });
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Couldn't update menu", text: e.message, toast: true, position: "bottom-end", showConfirmButton: false, timer: 3000 });
+      Swal.fire({ icon: "error", title: "Couldn't update menu", text: getErrorMessage(e), toast: true, position: "bottom-end", showConfirmButton: false, timer: 3000 });
       loadCategories(); // roll back to server truth
     }
   };
@@ -242,7 +243,7 @@ const AdminCategories = () => {
       Swal.fire({ icon: "success", title: editingCategory ? "Category updated" : "Category created", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2500 });
       loadCategories();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message, toast: true, position: "bottom-end", showConfirmButton: false, timer: 3000 });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e), toast: true, position: "bottom-end", showConfirmButton: false, timer: 3000 });
     } finally {
       setSaving(false);
     }
@@ -284,8 +285,9 @@ const AdminCategories = () => {
     } catch (e) {
       // Products-still-assigned (and any other referential guard) surface here
       // as a clear, non-alarming message rather than a raw error.
-      const blocked = e.code === "CATEGORY_IN_USE";
-      Swal.fire({ icon: blocked ? "info" : "error", title: blocked ? "Category in use" : "Error", text: e.message });
+      // Mock mode tags the refusal with a code; the live API answers 409.
+      const blocked = e.code === "CATEGORY_IN_USE" || e.response?.status === 409;
+      Swal.fire({ icon: blocked ? "info" : "error", title: blocked ? "Category in use" : "Error", text: getErrorMessage(e) });
     }
   };
 

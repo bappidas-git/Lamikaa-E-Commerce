@@ -9,6 +9,7 @@ import {
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import brand from "../../config/brand";
@@ -440,7 +441,7 @@ const AdminProducts = () => {
       });
       loadData();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     } finally {
       setSaving(false);
     }
@@ -456,7 +457,7 @@ const AdminProducts = () => {
       await apiService.admin.deleteProduct(p.id);
       Swal.fire({ icon: "success", title: "Deleted", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
       loadData();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
   };
 
   const getCategoryName = (id) => categories.find((c) => String(c.id) === String(id))?.name || "—";

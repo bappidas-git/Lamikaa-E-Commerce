@@ -6,6 +6,7 @@ import { formatCurrency } from "../utils/helpers";
 import { isPriceKnown, normalizeProduct, syncProductMedia } from "../utils/product";
 import { isPlaceholder } from "../utils/placeholders";
 import { categoryScopeIds } from "../utils/categories";
+import { getErrorMessage } from "../utils/errorMessage";
 
 // Money inside a timeline entry or an error message, in whole units and in the
 // store's own currency (Settings > General) rather than a baked-in rupee sign.
@@ -286,33 +287,11 @@ const findUserByEmail = async (email, password) => {
   );
 };
 
-/** Extract human-readable error message */
-export const getErrorMessage = (error) => {
-  if (error.response?.data) {
-    const { data } = error.response;
-    if (data.message) return data.message;
-    if (data.errors) {
-      const first = Object.values(data.errors)[0];
-      return Array.isArray(first) ? first[0] : first;
-    }
-  }
-  // No response at all — the request never reached a server, so this is a
-  // transport failure, not a rejected request. Say that plainly: a generic
-  // "an error occurred" on a login form reads as "wrong password" and sends
-  // people off checking credentials that were fine all along. In mock mode
-  // it's almost always json-server being down, so name the fix.
-  if (!error.response) {
-    if (error.code === "ECONNABORTED") {
-      return "The server took too long to respond. Please try again.";
-    }
-    if (error.code === "ERR_NETWORK" || error.message === "Network Error") {
-      return IS_MOCK_API
-        ? `Cannot reach the mock API at ${BASE_URL}. Start it with "npm run dev" (or "npm run server" in a second terminal), then try again.`
-        : "Cannot reach the server. Check your connection and try again.";
-    }
-  }
-  return error.message || "An error occurred";
-};
+// The human-readable message for a failed request. It lives in
+// utils/errorMessage.js so any screen can use it without importing (or, in a
+// test, mocking) this whole module; re-exported because existing callers —
+// AuthContext, AdminContext, Profile, the live-API suite — import it from here.
+export { getErrorMessage };
 
 // ----- Audit-trail helpers (mock mode) -----
 // Orders and returns carry a statusHistory array — the timeline the Admin

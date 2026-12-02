@@ -8,6 +8,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useOrder } from "../../context/OrderContext";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import {
   formatCurrency,
   PLACEHOLDER_IMG,
@@ -16,7 +17,7 @@ import {
 import { cld } from "../../utils/cloudinary";
 import { STOREFRONT_CONFIG } from "../../theme/tokens";
 import { collapse } from "../../theme/motion";
-import { ROUTES } from "../../utils/constants";
+import { ONLINE_PAYMENTS_ENABLED, ROUTES } from "../../utils/constants";
 import useSeo from "../../hooks/useSeo";
 import { Button, Chip, EmptyState, GlassCard, SectionHeading } from "../../components/ui";
 import QuantityStepper from "../../components/storefront/QuantityStepper";
@@ -232,6 +233,22 @@ const PAYMENT_OPTIONS = [
   { id: "cod", label: "Cash on Delivery", Mark: CashMark, desc: "Pay when you receive" },
 ];
 
+// WHAT THIS BUILD ACTUALLY OFFERS. The four online methods have no gateway
+// behind them, so unless the build switches them on (ONLINE_PAYMENTS_ENABLED —
+// see utils/constants.js) the list is Cash on Delivery alone. The full list
+// above stays the single definition of every method, so switching them back on
+// is one environment variable and no code.
+const OFFERED_PAYMENT_OPTIONS = ONLINE_PAYMENTS_ENABLED
+  ? PAYMENT_OPTIONS
+  : PAYMENT_OPTIONS.filter((pm) => pm.id === "cod");
+const DEFAULT_PAYMENT_METHOD = ONLINE_PAYMENTS_ENABLED ? "card" : "cod";
+const isOfferedMethod = (id) => OFFERED_PAYMENT_OPTIONS.some((pm) => pm.id === id);
+
+// Said when nothing on the list can be chosen: the store offers Cash on
+// Delivery only, and this order falls outside the rules the admin set for it.
+const NO_PAYMENT_METHOD_MESSAGE =
+  "Cash on Delivery is not available for this order, and it is the only way to pay right now. Please change your order or contact us and we will help.";
+
 /** The field error, said in words with a mark beside them — never colour alone. */
 const FieldError = ({ id, children }) => (
   <span id={id} className={styles.fieldError}>
@@ -308,13 +325,20 @@ const Checkout = () => {
   const [shippingMethods, setShippingMethods] = useState([]);
   const [selectedShipping, setSelectedShipping] = useState(null);
   const [shippingError, setShippingError] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState(draft?.paymentMethod || "card");
+  // A draft can name a method this build does not offer (it was saved while the
+  // online methods were on) — fall back rather than submit it.
+  const [paymentMethod, setPaymentMethod] = useState(
+    isOfferedMethod(draft?.paymentMethod) ? draft.paymentMethod : DEFAULT_PAYMENT_METHOD
+  );
+  const [paymentError, setPaymentError] = useState("");
   const [shippingLoaded, setShippingLoaded] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(null);
   // Additive (Prompt 29): the order could not be created. Nothing was charged —
   // `createOrder` threw before any of it happened — and the panel says so.
   const [orderFailed, setOrderFailed] = useState(false);
+  // Why, when the server said why (sold out, cash on delivery not available…).
+  const [orderFailReason, setOrderFailReason] = useState("");
   // Mobile only: the summary rail is a collapsible band above the CTA. On
   // desktop the stylesheet hides the toggle and shows the body unconditionally,
   // so this flag never reaches the two-column layout.
@@ -492,6 +516,19 @@ const Checkout = () => {
   const codAvailable = codEnabled && amountPayable > 0 &&
     amountPayable >= codMinOrder && (codMaxOrder == null || amountPayable <= codMaxOrder);
 
+  // Nothing left to collect: store credit covers the order (`fullyCovered`), or
+  // the order itself comes to zero (a coupon for the full amount). Neither
+  // needs a payment method.
+  const nothingDue = amountPayable === 0;
+  // With the online methods off, a zero-total order has no method to choose at
+  // all (Cash on Delivery needs something to collect), so the list gives way to
+  // a line saying so. With them on, the list behaves exactly as it always has.
+  const noMethodNeeded = nothingDue && !fullyCovered && !ONLINE_PAYMENTS_ENABLED;
+  // Can this order be paid for as things stand? The gate for leaving the
+  // payment step and for placing the order.
+  const paymentReady =
+    nothingDue || (paymentMethod === "cod" ? codAvailable : ONLINE_PAYMENTS_ENABLED);
+
   // The handling fee the store charges for paying at the door. Added only when
   // COD is the method actually chosen, so switching methods re-prices honestly.
   const codFee = paymentMethod === "cod" && codAvailable ? paymentCfg.codFee || 0 : 0;
@@ -499,9 +536,16 @@ const Checkout = () => {
 
   // If totals shift (qty/coupon/shipping) and COD falls out of range, move the
   // selection back to card rather than letting an invalid method be submitted.
+  // Only when there IS a card to move to: with the online methods off, Cash on
+  // Delivery stays selected and `paymentReady` holds the step instead.
   useEffect(() => {
-    if (paymentMethod === "cod" && !codAvailable) setPaymentMethod("card");
+    if (ONLINE_PAYMENTS_ENABLED && paymentMethod === "cod" && !codAvailable) setPaymentMethod("card");
   }, [paymentMethod, codAvailable]);
+
+  // "No way to pay" is only worth saying while it is true.
+  useEffect(() => {
+    if (paymentReady) setPaymentError("");
+  }, [paymentReady]);
 
   // Keep the chosen credit amount within the current applicable maximum — e.g.
   // when the cart total drops after removing an item or a coupon — so the input
@@ -531,7 +575,7 @@ const Checkout = () => {
       const coupon = await apiService.coupons.validate(couponCode.trim(), subtotal);
       setCouponApplied(coupon);
     } catch (e) {
-      setCouponError(e.message || "Invalid coupon");
+      setCouponError(getErrorMessage(e) || "Invalid coupon");
       setCouponApplied(null);
     }
   };
@@ -624,8 +668,15 @@ const Checkout = () => {
       setShippingError("");
       setStep(2);
     } else if (step === 2) {
+      if (!paymentReady) { setPaymentError(NO_PAYMENT_METHOD_MESSAGE); return; }
       setStep(3);
     } else {
+      // Review can be reached by history or a refresh, so the gate is repeated.
+      if (!paymentReady) {
+        setPaymentError(NO_PAYMENT_METHOD_MESSAGE);
+        setStep(2);
+        return;
+      }
       placeOrder();
     }
   };
@@ -633,6 +684,7 @@ const Checkout = () => {
   const placeOrder = async () => {
     setIsProcessing(true);
     setOrderFailed(false);
+    setOrderFailReason("");
     try {
       const addr = useExistingAddress || shippingAddress;
       const orderData = {
@@ -656,8 +708,10 @@ const Checkout = () => {
         amountPayable: amountDue,
         // A fully store-credit order needs no further payment, so it is "paid"
         // via store credit; otherwise the chosen method settles the remainder.
+        // An order that comes to zero has nothing to collect either, so it is
+        // "paid" too rather than a cash-on-delivery order waiting on ₹0.
         paymentMethod: fullyCovered ? "store_credit" : paymentMethod,
-        paymentStatus: fullyCovered ? "paid" : paymentMethod === "cod" ? "pending" : "paid",
+        paymentStatus: nothingDue ? "paid" : paymentMethod === "cod" ? "pending" : "paid",
         fulfillmentStatus: "unfulfilled",
         shippingStatus: "pending",
         trackingNumber: null,
@@ -675,6 +729,7 @@ const Checkout = () => {
         // to place the same order again.
         navigate(`/order-confirmation/${orderNum}`, { replace: true });
       } else {
+        setOrderFailReason(result.reason || "");
         setOrderFailed(true);
       }
     } catch (e) {
@@ -1466,11 +1521,24 @@ const Checkout = () => {
                         </p>
                       )}
 
-                      {!fullyCovered && (
+                      {/* The order itself comes to zero and the only method on
+                          offer is Cash on Delivery, which needs something to
+                          collect — so there is no list to show either. */}
+                      {noMethodNeeded && (
+                        <p className={styles.covered}>
+                          <span className={styles.coveredLead}>Nothing to pay.</span>
+                          <span className={styles.coveredNote}>
+                            This order comes to {formatCurrency(0)}, so no payment method
+                            is needed.
+                          </span>
+                        </p>
+                      )}
+
+                      {!fullyCovered && !noMethodNeeded && (
                         <div className={styles.block}>
                           <h3 className={styles.blockTitle}>Payment method</h3>
                           <div className={styles.options}>
-                            {PAYMENT_OPTIONS.map((pm) => {
+                            {OFFERED_PAYMENT_OPTIONS.map((pm) => {
                               const isCod = pm.id === "cod";
                               const isDisabled = isCod && !codAvailable;
                               // Copy only — the bounds themselves are decided by
@@ -1532,6 +1600,13 @@ const Checkout = () => {
                               );
                             })}
                           </div>
+
+                          {paymentError && (
+                            <p className={styles.blockError} role="alert">
+                              <Icon icon="mdi:alert-circle-outline" aria-hidden="true" />
+                              {paymentError}
+                            </p>
+                          )}
 
                           {/* The one assurance this store attests to (the catalogue
                               calls it securePayment). Nothing about demand, timing
@@ -1646,6 +1721,10 @@ const Checkout = () => {
                                 Paid in full with store credit ({formatCurrency(storeCreditApplied)}).
                               </p>
                             </>
+                          ) : noMethodNeeded ? (
+                            <p className={styles.recapLine}>
+                              Nothing to pay on this order, so no payment method is needed.
+                            </p>
                           ) : (
                             <>
                               <p className={styles.recapLead}>
@@ -1714,7 +1793,8 @@ const Checkout = () => {
                 <GlassCard padding="md" className={styles.failure} role="alert">
                   <p className={styles.failureTitle}>
                     <Icon icon="mdi:alert-circle-outline" aria-hidden="true" />
-                    We couldn&rsquo;t place your order. Nothing was charged. Please try again.
+                    We couldn&rsquo;t place your order. Nothing was charged.{" "}
+                    {orderFailReason || "Please try again."}
                   </p>
                   <Button
                     variant="secondary"

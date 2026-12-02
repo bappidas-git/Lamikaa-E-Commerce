@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from "react";
 import { useAuth } from "./AuthContext";
 import apiService from "../services/api";
+import { getErrorMessage, getRejectionMessage } from "../utils/errorMessage";
 // Loaded on first use, not at mount: these providers wrap every route and
 // sweetalert2 is 79 kB that nothing needs until a visitor acts (Prompt 38 —
 // see src/utils/alerts.js).
@@ -82,13 +83,20 @@ export const OrderProvider = ({ children }) => {
     } catch (error) {
       console.error("Error creating order:", error);
 
+      // When the server REFUSED the order it says why — an item sold out, cash
+      // on delivery is not available for this amount, a price changed — and
+      // that is the sentence the shopper needs. Anything else (a 5xx, a dropped
+      // connection) keeps the plain line. `reason` is handed back so Checkout's
+      // own failure panel can say the same thing.
+      const reason = getRejectionMessage(error);
+
       fireAlert({
         icon: "error",
         title: "Order Failed",
-        text: "There was an error processing your order. Please try again.",
+        text: reason || "There was an error processing your order. Please try again.",
       });
 
-      return { success: false, error: error.message };
+      return { success: false, error: getErrorMessage(error), reason };
     } finally {
       setIsLoading(false);
     }

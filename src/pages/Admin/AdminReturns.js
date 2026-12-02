@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react";
 import { useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import {
   RETURN_STATUS,
@@ -121,7 +122,7 @@ const AdminReturns = () => {
       setDialogOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -144,7 +145,7 @@ const AdminReturns = () => {
       setDialogOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -155,7 +156,7 @@ const AdminReturns = () => {
       setDialogOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -181,7 +182,7 @@ const AdminReturns = () => {
       setDialogOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -221,7 +222,7 @@ const AdminReturns = () => {
       setDialogOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -303,7 +304,7 @@ const AdminReturns = () => {
       setCreateOpen(false);
       loadReturns();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     } finally {
       setCreating(false);
     }

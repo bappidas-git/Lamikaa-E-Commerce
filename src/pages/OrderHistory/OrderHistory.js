@@ -3,6 +3,7 @@ import { fireAlert } from "../../utils/alerts";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../hooks/useAuth";
 import apiService from "../../services/api";
+import { getRejectionMessage } from "../../utils/errorMessage";
 import {
   copyToClipboard,
   formatCurrency,
@@ -451,7 +452,11 @@ const OrderHistory = () => {
       fireAlert({
         icon: "error",
         title: "Couldn't cancel order",
-        text: "Something went wrong while cancelling. Please try again.",
+        // The server's reason when it refused (the order has already shipped),
+        // the plain line for anything else.
+        text:
+          getRejectionMessage(err) ||
+          "Something went wrong while cancelling. Please try again.",
       });
     } finally {
       setCancellingId(null);

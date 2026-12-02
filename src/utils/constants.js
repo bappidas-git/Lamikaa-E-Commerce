@@ -90,6 +90,22 @@ export const PAYMENT_METHODS = {
   NET_BANKING: "net_banking",
 };
 
+// ONLINE PAYMENT METHODS ARE OFF UNLESS THE BUILD TURNS THEM ON.
+//
+// Card, UPI, net banking and wallet have no payment gateway behind them yet:
+// the checkout's forms for them collect nothing and charge nothing. Offering
+// them on the live store would let an order be placed as "paid" with no money
+// taken (the live API refuses exactly that), so by default the storefront
+// offers Cash on Delivery — plus store credit — and nothing else, and the
+// footer's "We accept" row shows only what is really accepted.
+//
+// To show them again (a demo, or once a gateway is integrated), set
+//   REACT_APP_ENABLE_ONLINE_PAYMENTS=true
+// in the .env file the build reads, then restart / rebuild — Create React App
+// reads .env at build time. Anything other than the string "true" is off.
+export const ONLINE_PAYMENTS_ENABLED =
+  process.env.REACT_APP_ENABLE_ONLINE_PAYMENTS === "true";
+
 // Order statuses
 export const ORDER_STATUS = {
   PENDING: "pending",

@@ -34,6 +34,7 @@ import { Icon } from "@iconify/react";
 import { motion, AnimatePresence } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 
 const AdminLeads = () => {
@@ -132,7 +133,7 @@ const AdminLeads = () => {
       Swal.fire({ icon: "success", title: "Lead updated", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
     } catch (error) {
       console.error("Error updating lead:", error);
-      Swal.fire({ icon: "error", title: "Error", text: error.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(error) });
     }
   };
 
@@ -154,7 +155,7 @@ const AdminLeads = () => {
       Swal.fire({ icon: "success", title: "Deleted", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
     } catch (error) {
       console.error("Error deleting lead:", error);
-      Swal.fire({ icon: "error", title: "Error", text: error.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(error) });
     }
   };
 

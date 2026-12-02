@@ -33,6 +33,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import { notifyFaqsUpdated } from "../../context/FaqContext";
@@ -338,7 +339,7 @@ const AdminFaqs = () => {
       );
     } catch (error) {
       console.error("Error loading FAQs:", error);
-      toast("error", "Could not load the FAQs", error.message);
+      toast("error", "Could not load the FAQs", getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -496,7 +497,7 @@ const AdminFaqs = () => {
       toast("success", editing ? "Answer updated" : "Answer added");
     } catch (error) {
       console.error("Error saving FAQ:", error);
-      toast("error", "Could not save the answer", error.message);
+      toast("error", "Could not save the answer", getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -520,7 +521,7 @@ const AdminFaqs = () => {
       toast("success", "Answer duplicated", "The copy is hidden until you switch it on.");
     } catch (error) {
       console.error("Error duplicating FAQ:", error);
-      toast("error", "Could not duplicate the answer", error.message);
+      toast("error", "Could not duplicate the answer", getErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -551,7 +552,7 @@ const AdminFaqs = () => {
       toast("success", "Answer deleted");
     } catch (error) {
       console.error("Error deleting FAQ:", error);
-      toast("error", "Could not delete the answer", error.message);
+      toast("error", "Could not delete the answer", getErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -567,7 +568,7 @@ const AdminFaqs = () => {
       notifyFaqsUpdated();
     } catch (error) {
       console.error("Error toggling FAQ:", error);
-      toast("error", "Could not update the answer", error.message);
+      toast("error", "Could not update the answer", getErrorMessage(error));
       load(); // roll back to server truth
     } finally {
       setBusy(false);
@@ -591,7 +592,7 @@ const AdminFaqs = () => {
       notifyFaqsUpdated();
     } catch (error) {
       console.error("Error reordering FAQs:", error);
-      toast("error", "Could not save the new order", error.message);
+      toast("error", "Could not save the new order", getErrorMessage(error));
       load();
     } finally {
       setBusy(false);

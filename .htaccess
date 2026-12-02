@@ -1,0 +1,159 @@
+# =============================================================================
+# LAMIKAA NATURALS — storefront + admin panel (React single-page application)
+# =============================================================================
+#
+# WHERE THIS FILE GOES
+#   It must sit next to index.html in the web root of the FRONTEND application
+#   on Cloudways (public_html/), i.e. inside the uploaded contents of build/.
+#
+#   The copy in  public/.htaccess  is picked up by `npm run build` automatically
+#   and lands in build/.htaccess. The copy in the project root is the same file,
+#   kept for reference / manual upload. Keep the two identical.
+#
+#   This file is for the React build only. The Laravel API application
+#   (core.lamikanaturals.com) keeps Laravel's own public/.htaccess.
+#
+# WHAT IT DOES
+#   1. forces HTTPS
+#   2. answers every application route (/shop, /product/..., /admin/...) with
+#      index.html so that a refresh or a shared deep link works
+#   3. never caches index.html; caches the content-hashed /static/ files for a year
+#   4. compresses text assets, adds basic security headers, hides dot-files
+#
+# REQUIREMENTS
+#   Apache with mod_rewrite (Cloudways "Hybrid" stack). mod_headers, mod_expires
+#   and mod_deflate are used when present and skipped silently when not.
+#   On the Nginx-only "Lightning" stack .htaccess files are ignored — recreate
+#   rules 1 and 2 under Application > Web Rules (see
+#   backend_dev_guideline/08_DEPLOYMENT_CLOUDWAYS.md, part B3).
+# =============================================================================
+
+Options -Indexes
+<IfModule mod_negotiation.c>
+  Options -MultiViews
+</IfModule>
+
+AddDefaultCharset utf-8
+DirectoryIndex index.html
+
+<IfModule mod_mime.c>
+  AddType application/javascript            js mjs
+  AddType application/json                  json map
+  AddType application/manifest+json         webmanifest
+  AddType image/svg+xml                     svg
+  AddType image/webp                        webp
+  AddType image/avif                        avif
+  AddType font/woff2                        woff2
+  AddType font/woff                         woff
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Rewrites
+# -----------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # --- Certificate renewal (Let's Encrypt) must stay reachable, untouched -----
+  RewriteRule ^\.well-known/ - [L]
+
+  # --- 1. HTTPS ---------------------------------------------------------------
+  # Cloudways terminates TLS in front of Apache, so the original scheme arrives
+  # in X-Forwarded-Proto; %{HTTPS} covers servers without a proxy. Both must say
+  # "not secure" before we redirect, which also rules out a redirect loop.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # --- Hidden files (.env, .git, .htaccess …) and source maps are never served
+  RewriteRule (^|/)\. - [F,L]
+  RewriteRule \.map$ - [F,L]
+
+  # --- A missing ASSET is a real 404 -----------------------------------------
+  # After a new build is uploaded, a browser still holding the previous
+  # index.html asks for JS/CSS files that no longer exist. Those requests must
+  # fail with 404 — answering them with index.html (HTML where JavaScript was
+  # expected) is what produces a blank page and "Unexpected token '<'".
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^static/ - [R=404,L]
+
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule \.(?:js|mjs|css|json|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|otf|eot|mp4|webm|txt|xml|pdf)$ - [R=404,L,NC]
+
+  # --- 2. Single-page-application fallback ------------------------------------
+  # Anything that is not an existing file or folder is an application route and
+  # is handed to React Router: /, /shop, /category/face-care,
+  # /product/black-rice-face-wash, /rituals/morning-glow, /checkout,
+  # /order-confirmation/ORD-…, /profile, /orders, /admin, /admin/orders, …
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ /index.html [L]
+</IfModule>
+
+# Without mod_rewrite, at least keep deep links from dead-ending on a server 404.
+<IfModule !mod_rewrite.c>
+  ErrorDocument 404 /index.html
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# 3. Caching
+# -----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  # The entry document and the small files that describe a build must always be
+  # revalidated, otherwise visitors keep running the previous release.
+  <FilesMatch "^(index\.html|asset-manifest\.json|manifest\.json|robots\.txt|sitemap\.xml)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  # Create React App puts a content hash in every file name under /static/, so
+  # those files can be cached "forever": a changed file gets a new name.
+  <If "%{REQUEST_URI} =~ m#^/static/#">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </If>
+
+  # Icons and other un-hashed images in the web root: one day.
+  <FilesMatch "\.(?:ico|png|jpe?g|gif|svg|webp|avif)$">
+    Header set Cache-Control "public, max-age=86400" "expr=%{REQUEST_URI} !~ m#^/static/#"
+  </FilesMatch>
+
+  # ---------------------------------------------------------------------------
+  # 4. Security headers
+  # ---------------------------------------------------------------------------
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+
+  # Turn this on only once EVERY host under the domain is served over HTTPS for
+  # good — browsers remember it for the whole max-age.
+  # Header always set Strict-Transport-Security "max-age=31536000"
+
+  Header unset X-Powered-By
+</IfModule>
+
+# Fallback for servers without mod_headers: coarser, but index.html still
+# revalidates and assets are still cached.
+<IfModule !mod_headers.c>
+  <IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault                              "access plus 1 day"
+    ExpiresByType text/html                     "access plus 0 seconds"
+    ExpiresByType application/json              "access plus 0 seconds"
+    ExpiresByType application/manifest+json     "access plus 0 seconds"
+    ExpiresByType application/javascript        "access plus 1 year"
+    ExpiresByType text/css                      "access plus 1 year"
+  </IfModule>
+</IfModule>
+
+# -----------------------------------------------------------------------------
+# Compression
+# -----------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+  AddOutputFilterByType DEFLATE application/javascript text/javascript application/json application/manifest+json
+  AddOutputFilterByType DEFLATE application/xml image/svg+xml font/ttf font/otf
+</IfModule>

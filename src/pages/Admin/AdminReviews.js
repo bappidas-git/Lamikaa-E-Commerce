@@ -10,6 +10,7 @@ import { alpha } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { ImageField, ImageListField } from "./components/ImageFields";
 import { notifyReviewsUpdated } from "../../hooks/useTestimonials";
@@ -113,7 +114,7 @@ const AdminReviews = () => {
       if (dialogOpen) setDialogOpen(false);
       loadData();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -126,7 +127,7 @@ const AdminReviews = () => {
       Swal.fire({ icon: "success", title: "Deleted", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
       loadData();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -149,7 +150,7 @@ const AdminReviews = () => {
       notifyReviewsUpdated();
       loadData();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -176,7 +177,7 @@ const AdminReviews = () => {
       setEditingId(null);
       loadData();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     } finally {
       setSaving(false);
     }

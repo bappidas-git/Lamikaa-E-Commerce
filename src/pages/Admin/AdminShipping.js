@@ -10,6 +10,7 @@ import { alpha } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 
@@ -62,7 +63,7 @@ const AdminShipping = () => {
     try {
       await apiService.admin.updateSettings("shipping", { shiprocketEnabled: checked });
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -75,7 +76,7 @@ const AdminShipping = () => {
       await apiService.admin.updateSettings("shipping", payload);
       Swal.fire({ icon: "success", title: "Shiprocket settings saved", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2500 });
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -106,7 +107,7 @@ const AdminShipping = () => {
       Swal.fire({ icon: "success", title: editingMethod ? "Updated" : "Created", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
       loadMethods();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 
@@ -118,7 +119,7 @@ const AdminShipping = () => {
       Swal.fire({ icon: "success", title: "Deleted", toast: true, position: "bottom-end", showConfirmButton: false, timer: 2000 });
       loadMethods();
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 

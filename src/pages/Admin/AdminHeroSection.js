@@ -32,6 +32,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { cld } from "../../utils/cloudinary";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
@@ -2410,7 +2411,7 @@ const AdminHeroSection = () => {
       setBaseline({ config: seeded, copy });
     } catch (error) {
       console.error("Error loading the hero:", error);
-      toast("error", "Could not load the hero", error.message);
+      toast("error", "Could not load the hero", getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -2756,7 +2757,7 @@ const AdminHeroSection = () => {
       toast("success", "Hero saved");
     } catch (error) {
       console.error("Error saving the hero:", error);
-      toast("error", "Could not save the hero", error.message);
+      toast("error", "Could not save the hero", getErrorMessage(error));
     } finally {
       setSaving(false);
     }

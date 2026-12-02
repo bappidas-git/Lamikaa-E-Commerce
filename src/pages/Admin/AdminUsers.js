@@ -8,6 +8,7 @@ import {
 import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 
 const AdminUsers = () => {
@@ -71,7 +72,7 @@ const AdminUsers = () => {
       loadUsers();
       if (selectedUser?.id === user.id) setSelectedUser({ ...selectedUser, isActive: newStatus });
     } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+      Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) });
     }
   };
 

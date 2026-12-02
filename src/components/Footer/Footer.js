@@ -4,7 +4,7 @@ import { useMediaQuery } from "@mui/material";
 import { useDealsConfig } from "../../context/DealsConfigContext";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
-import { ROUTES, SUPPORT_HOURS } from "../../utils/constants";
+import { ONLINE_PAYMENTS_ENABLED, ROUTES, SUPPORT_HOURS } from "../../utils/constants";
 import { categoryPath, getShopMenuTree, ritualPath } from "../../utils/categories";
 import brand from "../../config/brand";
 import { resolveOrNull } from "../../utils/placeholders";
@@ -420,26 +420,33 @@ const Footer = () => {
           <div className={styles.payments}>
             <span className={styles.paymentLabel}>We accept</span>
             <div className={styles.paymentMarks}>
-              <span className={styles.paymentMark}>
-                <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="Visa">
-                  <rect width="48" height="32" rx="4" fill="#1A1F71" />
-                  <text x="24" y="20" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">VISA</text>
-                </svg>
-              </span>
-              <span className={styles.paymentMark}>
-                <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="Mastercard">
-                  <rect width="48" height="32" rx="4" fill="#252525" />
-                  <circle cx="19" cy="16" r="8" fill="#EB001B" />
-                  <circle cx="29" cy="16" r="8" fill="#F79E1B" />
-                  <path d="M24 10.34a8 8 0 010 11.32 8 8 0 000-11.32z" fill="#FF5F00" />
-                </svg>
-              </span>
-              <span className={styles.paymentMark}>
-                <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="UPI">
-                  <rect width="48" height="32" rx="4" fill="#EDEDED" />
-                  <text x="24" y="20" textAnchor="middle" fill="#00897B" fontSize="11" fontWeight="bold">UPI</text>
-                </svg>
-              </span>
+              {/* Card and UPI marks only when the checkout really offers them
+                  (ONLINE_PAYMENTS_ENABLED, utils/constants.js) — a mark here is
+                  a promise the payment step has to keep. */}
+              {ONLINE_PAYMENTS_ENABLED && (
+                <>
+                  <span className={styles.paymentMark}>
+                    <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="Visa">
+                      <rect width="48" height="32" rx="4" fill="#1A1F71" />
+                      <text x="24" y="20" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="bold">VISA</text>
+                    </svg>
+                  </span>
+                  <span className={styles.paymentMark}>
+                    <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="Mastercard">
+                      <rect width="48" height="32" rx="4" fill="#252525" />
+                      <circle cx="19" cy="16" r="8" fill="#EB001B" />
+                      <circle cx="29" cy="16" r="8" fill="#F79E1B" />
+                      <path d="M24 10.34a8 8 0 010 11.32 8 8 0 000-11.32z" fill="#FF5F00" />
+                    </svg>
+                  </span>
+                  <span className={styles.paymentMark}>
+                    <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="UPI">
+                      <rect width="48" height="32" rx="4" fill="#EDEDED" />
+                      <text x="24" y="20" textAnchor="middle" fill="#00897B" fontSize="11" fontWeight="bold">UPI</text>
+                    </svg>
+                  </span>
+                </>
+              )}
               <span className={styles.paymentMark}>
                 <svg viewBox="0 0 48 32" width="40" height="26" role="img" aria-label="Cash on delivery">
                   <rect width="48" height="32" rx="4" fill="#4CAF50" />

@@ -10,6 +10,7 @@ import { Icon } from "@iconify/react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import { formatCurrency as money0 } from "../../utils/helpers";
 import brand from "../../config/brand";
@@ -199,7 +200,7 @@ const AdminOrders = () => {
       toast("Order updated");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
   };
 
   const handleMarkDelivered = async () => {
@@ -212,7 +213,7 @@ const AdminOrders = () => {
       toast("Order marked delivered");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
   };
 
   const handlePaymentUpdate = async (newStatus) => {
@@ -225,7 +226,7 @@ const AdminOrders = () => {
       toast("Payment status updated");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
   };
 
   // --- Issue Refund (step 1: initiate) ---
@@ -265,7 +266,7 @@ const AdminOrders = () => {
       setRefundOpen(false);
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
     finally { setActionBusy(false); }
   };
 
@@ -286,7 +287,7 @@ const AdminOrders = () => {
       toast("Refund completed");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
     finally { setActionBusy(false); }
   };
 
@@ -306,7 +307,7 @@ const AdminOrders = () => {
       toast("Refund marked as failed", "info");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
     finally { setActionBusy(false); }
   };
 
@@ -348,7 +349,7 @@ const AdminOrders = () => {
       setCancelOpen(false);
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
     finally { setActionBusy(false); }
   };
 
@@ -367,7 +368,7 @@ const AdminOrders = () => {
       toast("Address updated");
       setDialogOpen(false);
       loadOrders();
-    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: e.message }); }
+    } catch (e) { Swal.fire({ icon: "error", title: "Error", text: getErrorMessage(e) }); }
   };
 
   // Print-friendly invoice in a new window. Identity comes from Settings when

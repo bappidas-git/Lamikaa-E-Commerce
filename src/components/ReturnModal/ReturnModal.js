@@ -3,6 +3,7 @@ import { Button, Modal } from "../ui";
 import CloudinaryImage from "../ui/CloudinaryImage";
 import QuantityStepper from "../storefront/QuantityStepper";
 import { formatCurrency } from "../../utils/helpers";
+import { getRejectionMessage } from "../../utils/errorMessage";
 import {
   RETURN_REASONS,
   CUSTOMER_REFUND_METHODS,
@@ -148,8 +149,12 @@ const ReturnModal = ({ open, order, existingReturns = [], onClose, onSubmitted }
     } catch (e) {
       // The request did not land. Keep the sheet open with everything the
       // shopper typed still in it — a return form is not worth filling twice.
+      // The server's own reason when it refused the request (outside the
+      // return window, already on a return…), the message of an error raised
+      // on this side, and otherwise the plain line — never an HTTP status.
       setError(
-        e?.message ||
+        getRejectionMessage(e) ||
+          (!e?.response && e?.message) ||
           "We couldn't file that request. Nothing was sent — please try again."
       );
     } finally {

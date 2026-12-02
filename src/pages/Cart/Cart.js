@@ -5,6 +5,7 @@ import { Icon } from "@iconify/react";
 import { useCart } from "../../hooks/useCart";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
+import { getErrorMessage } from "../../utils/errorMessage";
 import useSeo from "../../hooks/useSeo";
 import {
   onImageError,
@@ -165,7 +166,7 @@ const Cart = () => {
       setCouponError("");
     } catch (error) {
       setCouponApplied(null);
-      setCouponError(error.message || "That code isn't valid.");
+      setCouponError(getErrorMessage(error) || "That code isn't valid.");
     } finally {
       setApplying(false);
     }
