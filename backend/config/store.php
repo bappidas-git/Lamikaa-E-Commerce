@@ -28,4 +28,8 @@ return [
     // Used in e-mail links (doc 10 §4).
     'frontend_url' => env('FRONTEND_URL', 'https://lamikanaturals.com'),
 
+    // db.json read by `php artisan db:seed` (doc 07). Blank → storage/app/seed/db.json,
+    // else the db.json at the repository root.
+    'seed_db_json' => env('SEED_DB_JSON'),
+
 ];

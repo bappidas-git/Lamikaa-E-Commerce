@@ -11,6 +11,7 @@ strictly, the specification in [`../backend_dev_guideline`](../backend_dev_guide
 | `app/Services` | the business rules of doc 06 — order placement, cancellation, refunds, returns, wallet, coupons, stock, ratings |
 | `app/Http/Resources` | the camelCase JSON shapes of docs 04–05 |
 | `database/migrations` | the schema of doc 03 |
+| `database/seeders` | one seeder per table, loading `db.json` (doc 07) |
 | `app/Console/Commands` | `lamikaa:import-db-json`, `admin:create`, `admin:reset-password`, `user:reset-password` |
 
 ## Requirements
@@ -32,6 +33,27 @@ php artisan config:cache && php artisan route:cache
 
 Cron: `* * * * * php artisan schedule:run` (prunes expired tokens daily and failed jobs weekly).
 With `QUEUE_CONNECTION=database`, run a queue worker for e-mails (doc 08 §A9).
+
+## Seeding from `db.json` (local development)
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+`DatabaseSeeder` reads `SEED_DB_JSON`, else `storage/app/seed/db.json`, else the repository's
+`db.json`, and picks what to load from `APP_ENV`:
+
+| `APP_ENV` | Loaded |
+|---|---|
+| `production` | catalogue, content documents, settings, shipping methods (doc 07 production profile) |
+| `staging` | + coupon `SAMPLE10`, the admin and customers (passwords hashed), reviews |
+| anything else (`local`) | everything in the file, test orders, payments, refunds, wallet, returns, wishlist and leads included |
+
+Ids and `createdAt` / `updatedAt` are kept, and each table's `AUTO_INCREMENT` is set past the
+seeded ids. Users whose e-mail differs only in case are one account: the first is kept and the
+later one's rows are attached to it. Coupon `usedCount` and each customer's store credit are
+recalculated from the seeded orders and wallet ledger. `lamikaa:import-db-json` runs the same
+seeders.
 
 ## Testing
 

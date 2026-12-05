@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -11,15 +10,20 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database.
+     * Seed the application's database from db.json (doc 07).
+     *
+     * production → catalogue, content, settings, shipping methods (create the admin with admin:create)
+     * staging    → + SAMPLE10, the admin and customers (hashed passwords), reviews
+     * any other  → everything in the file, test orders / payments / refunds / wallet / returns included
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $profile = match (true) {
+            app()->environment('production') => 'production',
+            app()->environment('staging') => 'staging',
+            default => 'full',
+        };
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->call(DbJsonSeeder::class, false, ['profile' => $profile]);
     }
 }
