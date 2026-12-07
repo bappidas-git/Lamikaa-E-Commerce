@@ -255,12 +255,27 @@ schema). A few things are worth knowing before you touch it:
   screen lands on — so one setting keeps the proportions on every device. A card
   is still never taller than the band it sits in, which is what keeps a
   full-screen hero on a short laptop from having to be scrolled past.
-- **`background`** is the picture behind one slide —
-  `{ url, mobileUrl, position, overlay, blur, showContent }`, all optional but
-  the URL, and `null`/absent when the slide has none. A slide falls back to
-  `product.heroBackground` (where every slide background lived before the slide
-  list existed) and then to `heroConfig.background`, so pasting one link in
-  Admin → Home & Hero → Section settings dresses every slide at once.
+- **`background`** is the picture — or the video — behind one slide:
+  `{ url, mobileUrl, videoUrl, mobileVideoUrl, position, overlay, blur,
+  showContent }`, all optional but one link, and `null`/absent when the slide
+  has none. A slide falls back to `product.heroBackground` (where every slide
+  background lived before the slide list existed) and then to
+  `heroConfig.background`, so pasting one link in Admin → Home & Hero →
+  Section settings dresses every slide at once.
+- **`background.videoUrl`** (and `mobileVideoUrl`, for screens up to 768px) is
+  a silent, looping video behind the slide: an `.mp4`/`.webm` file or a
+  Cloudinary video link, never a YouTube-style page (those only play in their
+  provider's own player — the admin says so on the field, and the storefront
+  ignores them). The picture is the video's **still**: it paints first, the
+  video fades in over it once it is actually playing, and it is what a shopper
+  sees instead of the video when they ask for reduced motion or Save-Data, when
+  autoplay is refused, or when the link fails. A Cloudinary video with no
+  picture beside it supplies its own still (a frame Cloudinary cuts from it),
+  and is delivered silent and size-capped (`cldVideo` in
+  `src/utils/cloudinary.js`). Only the slide on screen plays, only while the
+  band is in view and the tab is visible, and the rail's pause / play button
+  stops it — which is why a video only ever plays while `showPause` is on
+  (WCAG 2.2.2). `src/components/home/HeroVideo.js` is the element.
   `showContent: false` is the legacy spelling of the `poster` preset and is
   still read. **The scrim is not what keeps the copy readable** — the layout's
   `panel` is, and at its default (`auto`) it is computed from how much work the

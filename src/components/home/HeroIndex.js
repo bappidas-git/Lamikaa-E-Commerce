@@ -11,7 +11,8 @@ import styles from "./HeroCarousel.module.css";
 // (desktop, left column) or under the card (mobile):
 //
 //   ‹ ›        prev / next, 44px glass circles, shown when `showArrows`
-//   ⏸ / ▶      pause / play — present whenever autoplay can run (WCAG 2.2.2)
+//   ⏸ / ▶      pause / play — present whenever autoplay or a background film
+//              can run (WCAG 2.2.2), and it stops both
 //   01 / 08    the counter, decorative: the eyebrow above already says it in
 //              words a screen reader can use
 //   ───────    the progress hairline: a signature-gradient fill that runs for
@@ -42,6 +43,9 @@ const HeroIndex = ({
   shortNames = [],
   intervalMs,
   autoplayOn = false,
+  // A background film can play — which needs the pause control as surely as
+  // the timer does, even on a single slide that never advances.
+  filmOn = false,
   paused = false,
   userPaused = false,
   showArrows = true,
@@ -85,10 +89,15 @@ const HeroIndex = ({
   const multiple = total > 1;
   const showRail = showIndex && multiple;
   const showSteppers = showArrows && multiple;
+  // Everything that moves on its own stops with the one button. It is named for
+  // the carousel while the carousel advances, and for the film when the film is
+  // the only thing moving.
+  const moving = autoplayOn || filmOn;
+  const movingName = autoplayOn ? "the carousel" : "the video";
 
   return (
     <div className={styles.rail}>
-      {(showSteppers || autoplayOn || showCounter || showProgress) && (
+      {(showSteppers || moving || showCounter || showProgress) && (
         <div className={styles.railControls}>
           {showSteppers && (
             <>
@@ -111,17 +120,16 @@ const HeroIndex = ({
             </>
           )}
 
-          {/* Never rendered without autoplay, and autoplay is never run without
-              it — HeroCarousel turns autoplay off when this control is hidden. */}
-          {autoplayOn && (
+          {/* Never rendered without motion, and nothing moves without it —
+              HeroCarousel turns autoplay off, and holds every film on its
+              still, when this control is hidden. */}
+          {moving && (
             <button
               type="button"
               className={styles.stepper}
               onClick={onTogglePause}
               aria-pressed={userPaused}
-              aria-label={
-                userPaused ? "Play the carousel" : "Pause the carousel"
-              }
+              aria-label={userPaused ? `Play ${movingName}` : `Pause ${movingName}`}
             >
               <Icon
                 icon={userPaused ? "mdi:play" : "mdi:pause"}

@@ -33,7 +33,9 @@
 
 // Matches the delivery URLs this cloud serves: any cloud name, image assets,
 // upload delivery type. Fetch/private/video URLs are deliberately not matched —
-// they take a different path shape and nothing in the storefront uses them.
+// they take a different path shape. A VIDEO has its own matcher and its own
+// delivery further down (`isCloudinaryVideo`, `cldVideo`), because the hero's
+// film is not an image and must never be handed an image's chain.
 export const isCloudinary = (url) =>
   typeof url === "string" && /res\.cloudinary\.com\/[^/]+\/image\/upload\//.test(url);
 
@@ -218,5 +220,92 @@ export const responsiveImage = (url, { sizes = "100vw", widths = SRCSET_WIDTHS }
 export const srcSet = (url, widths = SRCSET_WIDTHS, opts) =>
   widths.map((w) => `${cld(url, { ...opts, w })} ${w}w`).join(", ");
 
-const cloudinary = { isCloudinary, cld, srcSet, originalUpload, responsiveImage, SRCSET_WIDTHS };
+// ─── Video ───────────────────────────────────────────────────────────────────
+//
+// THE SAME DELIVERY RULE, FOR A FILM. A video uploaded to Cloudinary is a
+// master too, and the hero plays one on the front page of every visit. The
+// chain `cldVideo()` inserts was measured on Cloudinary's own demo clip
+// (`sea_turtle.mp4`, 15s, 1920x1080, 27.9 MB as uploaded):
+//
+//   ac_none      no audio track. A background film is silent by contract, so
+//                a soundtrack nobody can hear is not sent;
+//   q_auto       the bitrate the picture needs: 3.6 MB at the same 1920x1080;
+//   w_ h_ c_limit  a ceiling on the LONGER side, whichever way round the film
+//                was shot, and never an upscale — 1280 for a phone is 720p
+//                and 1.8 MB.
+//
+// `f_auto` is deliberately NOT emitted. The container stays the one the
+// merchant uploaded (an .mp4 plays everywhere), so the one thing that would
+// vary by browser is never the thing that decides whether the hero plays.
+//
+// A first request for a derived film is transcoded on the spot, and a large
+// upload can fail that first time; callers keep the untouched URL and fall back
+// to it (see `home/HeroVideo`), exactly as `originalUpload` is the recovery for
+// a derived image.
+
+/** A Cloudinary VIDEO delivery URL. `isCloudinary` deliberately matches images only. */
+export const isCloudinaryVideo = (url) =>
+  typeof url === "string" && /res\.cloudinary\.com\/[^/]+\/video\/upload\//.test(url);
+
+/**
+ * A Cloudinary video, delivered for a silent background loop. Anything that is
+ * not a Cloudinary video URL is returned exactly as given.
+ *
+ * @param {string} url
+ * @param {object} [opts]
+ * @param {number} [opts.size]  the ceiling on the film's longer side, in px
+ * @returns {string}
+ */
+export const cldVideo = (url, { size } = {}) => {
+  if (!isCloudinaryVideo(url)) return url;
+  const chain = ["ac_none", "q_auto"];
+  const n = num(size);
+  if (n) chain.push(`w_${n}`, `h_${n}`, "c_limit");
+  const [origin, rest] = url.split("/upload/");
+  return `${origin}/upload/${chain.join(",")}/${rest}`;
+};
+
+/**
+ * A STILL of a Cloudinary video, as a JPEG — or "" for any other link, which
+ * has no frame this file can name without fetching the film.
+ *
+ * Cloudinary renders a frame of a video as an image when the URL asks for an
+ * image's extension, and with no start offset it takes the MIDDLE of the film:
+ * a frame that stands for the whole of it, where the first one is often the
+ * black of a fade-in. That is what a shopper who asked for less motion sees
+ * instead of the film, and what everyone else sees while it loads.
+ *
+ * @param {string} url
+ * @param {object} [opts]
+ * @param {number} [opts.size]  the ceiling on the frame's longer side, in px
+ * @returns {string}
+ */
+export const cldVideoFrame = (url, { size } = {}) => {
+  if (!isCloudinaryVideo(url)) return "";
+  // A link copied from the media library may carry a query (`?_a=…`); the
+  // extension to swap is the one on the path, not on the query.
+  const cut = url.search(/[?#]/);
+  const path = cut >= 0 ? url.slice(0, cut) : url;
+  const tail = cut >= 0 ? url.slice(cut) : "";
+  const [origin, rest] = path.split("/upload/");
+  const still = /\.[a-z0-9]{2,5}$/i.test(rest)
+    ? rest.replace(/\.[a-z0-9]{2,5}$/i, ".jpg")
+    : `${rest}.jpg`;
+  const chain = ["q_auto"];
+  const n = num(size);
+  if (n) chain.push(`w_${n}`, `h_${n}`, "c_limit");
+  return `${origin}/upload/${chain.join(",")}/${still}${tail}`;
+};
+
+const cloudinary = {
+  isCloudinary,
+  isCloudinaryVideo,
+  cld,
+  cldVideo,
+  cldVideoFrame,
+  srcSet,
+  originalUpload,
+  responsiveImage,
+  SRCSET_WIDTHS,
+};
 export default cloudinary;

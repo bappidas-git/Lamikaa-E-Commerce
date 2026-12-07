@@ -191,8 +191,8 @@
 
 /* ─── The backdrop ─────────────────────────────────────────────────────────
    One layer per slide, crossfaded with the slide, behind everything. Rendered
-   only where a merchant uploaded a picture — a hero with no artwork has no
-   backdrop element at all and opens on the band's own ground. */
+   only where a merchant uploaded a picture or a film — a hero with no artwork
+   has no backdrop element at all and opens on the band's own ground. */
 
 .backdrop {
   position: absolute;
@@ -250,6 +250,28 @@
 
 .backdrop .backdropImage img {
   object-position: var(--sf-hero-bg-position);
+}
+
+/* THE FILM, laid over its still in the same layer and framed exactly as the
+   picture is: the same focal point, the same soft focus and overscan. It is
+   transparent until it has painted a frame of its own (`HeroVideo` adds
+   `.backdropVideoReady` once it is playing), so the still is what shows while
+   it loads — and whatever keeps it from playing at all. */
+.backdrop .backdropVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--sf-hero-bg-position);
+  transform: var(--sf-hero-bg-transform);
+  filter: var(--sf-hero-bg-filter);
+  opacity: 0;
+  transition: opacity var(--sf-duration-slow) var(--sf-ease);
+}
+
+.backdrop .backdropVideoReady {
+  opacity: 1;
 }
 
 /* THE SCRIM — the veil over the whole picture, and nothing more.
@@ -1547,6 +1569,12 @@
      rule is restated here so reduced motion holds even if a layer is rendered
      without it. */
   .backdropLayer {
+    transition: none;
+  }
+
+  /* The component never plays a film here — it shows the still — but a film
+     drawn as its own still must not fade in either. */
+  .backdrop .backdropVideo {
     transition: none;
   }
 

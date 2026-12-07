@@ -3,7 +3,16 @@
 // after a pad measures the padded frame instead of the artwork. The two options
 // added for the brand lockups (`trim`, `background`) are pinned here alongside
 // the invariants the rest of the catalogue already depends on.
-import { cld, isCloudinary, originalUpload, responsiveImage, srcSet } from "./cloudinary";
+import {
+  cld,
+  cldVideo,
+  cldVideoFrame,
+  isCloudinary,
+  isCloudinaryVideo,
+  originalUpload,
+  responsiveImage,
+  srcSet,
+} from "./cloudinary";
 import { PLACEHOLDER_IMG, onImageError, retryOriginalUpload } from "./helpers";
 
 const UPLOAD = "https://res.cloudinary.com/v8vrixwq/image/upload";
@@ -176,5 +185,66 @@ describe("responsiveImage()", () => {
     expect(responsiveImage(" https://example.com/a.jpg ")).toEqual({ src: "https://example.com/a.jpg" });
     expect(responsiveImage("")).toEqual({ src: "" });
     expect(responsiveImage(undefined)).toEqual({ src: "" });
+  });
+});
+
+// =============================================================================
+// Video — the hero's background film
+// =============================================================================
+// The same delivery rule as an image, with a film's own chain: silent, at
+// automatic quality, capped on its longer side. Measured on Cloudinary's demo
+// clip, that is 27.9 MB as uploaded down to 3.6 MB for a desktop and 1.8 MB for
+// a phone — which is why a raw upload must never reach the hero.
+const VIDEO = "https://res.cloudinary.com/v8vrixwq/video/upload/v1789/hero/loop.mp4";
+const VIDEO_UPLOAD = "https://res.cloudinary.com/v8vrixwq/video/upload";
+
+describe("isCloudinaryVideo", () => {
+  it("matches a video upload URL, and the image matcher never takes one", () => {
+    expect(isCloudinaryVideo(VIDEO)).toBe(true);
+    expect(isCloudinary(VIDEO)).toBe(false);
+    expect(isCloudinaryVideo(LOGO)).toBe(false);
+    expect(isCloudinaryVideo("https://cdn.example.com/loop.mp4")).toBe(false);
+    expect(isCloudinaryVideo(undefined)).toBe(false);
+  });
+});
+
+describe("cldVideo", () => {
+  it("delivers the film silent, at automatic quality, capped on its longer side", () => {
+    expect(cldVideo(VIDEO, { size: 1920 })).toBe(
+      `${VIDEO_UPLOAD}/ac_none,q_auto,w_1920,h_1920,c_limit/v1789/hero/loop.mp4`
+    );
+    expect(cldVideo(VIDEO)).toBe(`${VIDEO_UPLOAD}/ac_none,q_auto/v1789/hero/loop.mp4`);
+  });
+
+  it("never asks for f_auto — the container stays the one uploaded", () => {
+    expect(cldVideo(VIDEO, { size: 1280 })).not.toContain("f_auto");
+  });
+
+  it("returns anything that is not a Cloudinary video exactly as given", () => {
+    const file = "https://cdn.example.com/loop.mp4";
+    expect(cldVideo(file, { size: 1920 })).toBe(file);
+    expect(cldVideo(LOGO, { size: 1920 })).toBe(LOGO);
+    expect(cldVideo("", { size: 1920 })).toBe("");
+  });
+});
+
+describe("cldVideoFrame", () => {
+  it("names a still of the film as a JPEG, under the same ceiling", () => {
+    expect(cldVideoFrame(VIDEO, { size: 1920 })).toBe(
+      `${VIDEO_UPLOAD}/q_auto,w_1920,h_1920,c_limit/v1789/hero/loop.jpg`
+    );
+  });
+
+  it("adds an extension to a public id with none, and keeps a query on the end", () => {
+    expect(cldVideoFrame(`${VIDEO_UPLOAD}/v1/loop`)).toBe(`${VIDEO_UPLOAD}/q_auto/v1/loop.jpg`);
+    expect(cldVideoFrame(`${VIDEO_UPLOAD}/v1/loop.mov?_a=BAMAJqAA0`)).toBe(
+      `${VIDEO_UPLOAD}/q_auto/v1/loop.jpg?_a=BAMAJqAA0`
+    );
+  });
+
+  it("has no frame to offer for any other link", () => {
+    expect(cldVideoFrame("https://cdn.example.com/loop.mp4", { size: 900 })).toBe("");
+    expect(cldVideoFrame(LOGO)).toBe("");
+    expect(cldVideoFrame(undefined)).toBe("");
   });
 });

@@ -29,12 +29,14 @@ import {
 } from "@mui/material";
 import { alpha, useTheme } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
+import HeroVideo from "../../components/home/HeroVideo";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
-import { cld } from "../../utils/cloudinary";
+import { cld, cldVideoFrame } from "../../utils/cloudinary";
+import { videoProviderLabel, videoThumbnail } from "../../utils/videoSource";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import {
   fillSrc,
@@ -71,7 +73,9 @@ import {
   diffHeroLayout,
   hasHeroBackground,
   hasHeroCta,
+  hasHeroVideo,
   heroBackgroundSrc,
+  heroBackgroundVideoSrc,
   heroSlideHasContent,
   newHeroSlideId,
   normalizeHeroBackground,
@@ -116,8 +120,9 @@ import {
 //                 either side" is entitled to see what a phone will do with it.
 //
 // A POSTER (`kind: "custom"`) is the answer to "I want a picture with a button
-// on it". It has no product, no price and no add-to-cart: a background, and
-// whatever of an eyebrow, a headline, two lines, some marks, a card of its own
+// on it". It has no product, no price and no add-to-cart: a background — a
+// picture, a silent looping video, or a video with its picture as the still —
+// and whatever of an eyebrow, a headline, two lines, some marks, a card of its own
 // and two buttons the merchant switches on. All of it may be blank — a poster
 // that is nothing but a picture is a valid slide, and so is one that is a
 // picture and a single button.
@@ -229,11 +234,24 @@ const STOREFRONT_INK = {
 /** Two records, compared the way they are stored. */
 const sameShape = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-/** What actually reaches the record: a background, or nothing at all. A picture
+/** Has the merchant typed any link at all — a picture's or a film's? Counted
+    whether or not it can play: a YouTube page pasted into the video field has
+    to stay in that field, to be explained there, rather than vanish as it is
+    typed. (The storefront ignores it all the same — see `hasHeroBackground`.) */
+const hasAnyLink = (background) =>
+  Boolean(
+    background &&
+      (background.url ||
+        background.mobileUrl ||
+        background.videoUrl ||
+        background.mobileVideoUrl)
+  );
+
+/** What actually reaches the record: a background, or nothing at all. A link
     is what makes a background exist, so a slide with no URL stores `null`
     rather than a shelf of defaults. */
 const backgroundToStore = (background) =>
-  hasHeroBackground(background)
+  hasAnyLink(background)
     ? // `showContent` is legacy: the composition's three switches own that
       // decision now, so anything this screen writes says "yes" and the layout
       // does the hiding. (The key is still READ, for records written before
@@ -875,6 +893,71 @@ const LayoutEditor = ({
 // point at them. The preview beside each field is therefore the safety net: it
 // renders the real asset from the real URL, so a mis-pasted link is visibly
 // broken here rather than on the home page.
+//
+// A FILM IS A LINK TOO. Under the two pictures sit two video fields — the film
+// and an optional phone cut — and the pictures above them become the film's
+// still. The well beside a video field plays the clip itself, small and
+// silent, through the storefront's own `HeroVideo`, so it is delivered and
+// recovered exactly as the home page will. A hosted player's page (YouTube,
+// Vimeo…) is kept in its field and answered there, with why it cannot play.
+
+/** The 84×56 well beside every link field. */
+const THUMB_WELL_SX = {
+  width: 84,
+  height: 56,
+  flexShrink: 0,
+  borderRadius: 1,
+  overflow: "hidden",
+  border: "1px solid",
+  borderColor: "divider",
+  bgcolor: "action.hover",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  color: "text.disabled",
+};
+
+/** A video field's well: the clip, playing; a hosted page's own still, dimmed;
+    or an icon — crossed out when the link is broken or cannot play. */
+const VideoThumb = ({ url }) => {
+  const reduceMotion = useReducedMotion();
+  const [broken, setBroken] = useState(false);
+  const link = typeof url === "string" ? url.trim() : "";
+  const provider = videoProviderLabel(link);
+  const still = provider ? videoThumbnail(link) : "";
+
+  useEffect(() => {
+    setBroken(false);
+  }, [link]);
+
+  return (
+    <Box sx={THUMB_WELL_SX}>
+      {link && !provider && !broken ? (
+        <HeroVideo
+          src={link}
+          size={320}
+          playing={!reduceMotion}
+          frame={Boolean(reduceMotion)}
+          onFail={() => setBroken(true)}
+          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+        />
+      ) : still ? (
+        <Box
+          component="img"
+          src={still}
+          alt=""
+          sx={{ width: "100%", height: "100%", objectFit: "cover", opacity: 0.45 }}
+        />
+      ) : (
+        <Icon
+          icon={link ? "mdi:video-off-outline" : "mdi:video-outline"}
+          style={{ fontSize: 22 }}
+        />
+      )}
+    </Box>
+  );
+};
+
 const BackgroundEditor = ({
   value,
   onChange,
@@ -886,24 +969,11 @@ const BackgroundEditor = ({
   const isSection = scope === "section";
   const set = (patch) => onChange({ ...value, ...patch });
   const live = hasHeroBackground(value);
+  const hasPicture = Boolean(value.url || value.mobileUrl);
+  const hasFilmLink = Boolean(value.videoUrl || value.mobileVideoUrl);
 
   const thumb = (url) => (
-    <Box
-      sx={{
-        width: 84,
-        height: 56,
-        flexShrink: 0,
-        borderRadius: 1,
-        overflow: "hidden",
-        border: "1px solid",
-        borderColor: "divider",
-        bgcolor: "action.hover",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        color: "text.disabled",
-      }}
-    >
+    <Box sx={THUMB_WELL_SX}>
       {url ? (
         <Box
           component="img"
@@ -939,6 +1009,33 @@ const BackgroundEditor = ({
     </Box>
   );
 
+  // A hosted player's page is an answer the field gives straight back: it is
+  // kept, so the merchant can see what they pasted, and marked as the error it
+  // is, with what to paste instead.
+  const videoField = (field, label, helper) => {
+    const provider = videoProviderLabel(value[field]);
+    return (
+      <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
+        <TextField
+          label={label}
+          value={value[field]}
+          onChange={(e) => set({ [field]: e.target.value })}
+          fullWidth
+          size="small"
+          disabled={disabled}
+          placeholder="https://.../clip.mp4"
+          error={Boolean(provider)}
+          helperText={
+            provider
+              ? `${provider} links can't play behind a slide: ${provider} only shows its videos in its own player, with its buttons and branding. Upload the clip to Cloudinary (or anywhere that serves the .mp4 file itself) and paste that link instead.`
+              : helper
+          }
+        />
+        <VideoThumb url={value[field]} />
+      </Box>
+    );
+  };
+
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
       {urlField(
@@ -953,6 +1050,20 @@ const BackgroundEditor = ({
         "mobileUrl",
         "Phone image URL (optional)",
         "Used on screens up to 768px. Leave it blank and the picture above is used on every device."
+      )}
+
+      {videoField(
+        "videoUrl",
+        "Background video URL (optional)",
+        `A short, silent clip that plays on a loop behind ${
+          isSection ? "every slide without a background of its own" : "this slide"
+        } — an .mp4 or .webm file, or a Cloudinary video link. The picture above shows while it loads, and instead of it for shoppers who prefer less motion; leave it blank and a Cloudinary video supplies its own.`
+      )}
+
+      {videoField(
+        "mobileVideoUrl",
+        "Phone video URL (optional)",
+        "Used on screens up to 768px — a lighter or upright cut. Leave it blank and the video above plays on every device."
       )}
 
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
@@ -975,15 +1086,23 @@ const BackgroundEditor = ({
           </Typography>
         )}
         <Box sx={{ flex: 1 }} />
-        {live && (
+        {(hasPicture || hasFilmLink) && (
           <Button
             size="small"
             color="error"
             disabled={disabled}
-            startIcon={<Icon icon="mdi:image-remove-outline" />}
+            startIcon={
+              <Icon
+                icon={hasPicture ? "mdi:image-remove-outline" : "mdi:video-off-outline"}
+              />
+            }
             onClick={() => onChange({ ...DEFAULT_HERO_BACKGROUND })}
           >
-            Remove picture
+            {hasPicture && hasFilmLink
+              ? "Remove picture & video"
+              : hasFilmLink
+              ? "Remove video"
+              : "Remove picture"}
           </Button>
         )}
       </Box>
@@ -1269,12 +1388,21 @@ const SlidePreview = ({
   const mobile = device === "mobile";
   const isProduct = kind === "product";
   const stage = PREVIEW_STAGE[device] || PREVIEW_STAGE.desktop;
+  const reduceMotion = useReducedMotion();
 
   // Delivered, not raw: the storefront runs every background through
   // `CloudinaryImage` (f_auto/q_auto and a srcset), and a picture OF it has no
-  // business fetching the master to paint a 400px panel.
-  const backdropSrc = cld(heroBackgroundSrc(background, mobile), { w: 900 });
-  const onArt = Boolean(backdropSrc);
+  // business fetching the master to paint a 400px panel. A film is asked for
+  // at the panel's size too, and a Cloudinary film with no picture beside it
+  // is stilled by the frame the storefront would cut from it.
+  const film = heroBackgroundVideoSrc(background, mobile);
+  const backdropSrc =
+    cld(heroBackgroundSrc(background, mobile), { w: 900 }) ||
+    cldVideoFrame(film, { size: 960 });
+  const onArt = Boolean(backdropSrc || film);
+  // The storefront's rule for a visitor who asked for less motion: the still,
+  // and the film only as a paused frame where there is no still at all.
+  const drawFilm = Boolean(film) && (!reduceMotion || !backdropSrc);
   const scrim = (weight) =>
     `rgba(${ink.bgRgb}, ${Math.min(1, (background.overlay / 100) * weight)})`;
   const plateAlpha = panel.strength / 100;
@@ -1664,26 +1792,46 @@ const SlidePreview = ({
             }}
           />
         )}
-        {backdropSrc && (
+        {onArt && (
           <>
-            <Box
-              component="img"
-              src={backdropSrc}
-              alt=""
-              sx={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                objectPosition: background.position,
-                filter: background.blur > 0 ? `blur(${background.blur}px)` : "none",
-                transform: background.blur > 0 ? "scale(1.08)" : "none",
-              }}
-              onError={(e) => {
-                e.currentTarget.style.display = "none";
-              }}
-            />
+            {backdropSrc && (
+              <Box
+                component="img"
+                src={backdropSrc}
+                alt=""
+                sx={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: background.position,
+                  filter: background.blur > 0 ? `blur(${background.blur}px)` : "none",
+                  transform: background.blur > 0 ? "scale(1.08)" : "none",
+                }}
+                onError={(e) => {
+                  e.currentTarget.style.display = "none";
+                }}
+              />
+            )}
+            {drawFilm && (
+              <HeroVideo
+                src={film}
+                size={960}
+                playing={!reduceMotion}
+                frame={Boolean(reduceMotion)}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  objectPosition: background.position,
+                  filter: background.blur > 0 ? `blur(${background.blur}px)` : "none",
+                  transform: background.blur > 0 ? "scale(1.08)" : "none",
+                }}
+              />
+            )}
             <Box
               aria-hidden
               sx={{
@@ -1719,8 +1867,8 @@ const SlidePreview = ({
               <Chip
                 size="small"
                 variant="outlined"
-                icon={<Icon icon="mdi:image-outline" />}
-                label="The picture and nothing else"
+                icon={<Icon icon={film ? "mdi:play-circle-outline" : "mdi:image-outline"} />}
+                label={film ? "The video and nothing else" : "The picture and nothing else"}
               />
             </Box>
           ) : mobile ? (
@@ -1773,15 +1921,21 @@ const SlideRow = ({
   const { kind, slide, product, background, layout, panel, theme } = entry;
   const isProduct = kind === "product";
   const media = isProduct ? primaryImage(product) : null;
+  const film = heroBackgroundVideoSrc(background, false);
   // A 64px well: the product's square plate, or the poster's own card falling
-  // back to the picture behind it — all three delivered at that size rather
-  // than as the master they were uploaded as.
+  // back to the picture behind it — or, behind a Cloudinary film with no
+  // picture, the frame cut from it — all delivered at that size rather than as
+  // the master they were uploaded as.
   const thumbSrc = isProduct
     ? stageSrc(product, { w: 200, ar: "1:1" })
     : cld(
         heroBackgroundSrc(slide.media, false) || heroBackgroundSrc(background, false),
         { w: 200 }
-      );
+      ) || cldVideoFrame(film, { size: 200 });
+  // A video link on this slide that can never play: a hosted player's page.
+  const hostedFilm =
+    videoProviderLabel(slide.background?.videoUrl) ||
+    videoProviderLabel(slide.background?.mobileVideoUrl);
   const label = isProduct
     ? product?.name || `Product #${slide.productId}`
     : slide.label || slide.headline || `Poster ${index + 1}`;
@@ -1946,6 +2100,24 @@ const SlideRow = ({
                     label="Section background"
                   />
                 )
+              )}
+              {film && (
+                <Chip
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  icon={<Icon icon="mdi:play-circle-outline" />}
+                  label="Video"
+                />
+              )}
+              {hostedFilm && (
+                <Chip
+                  size="small"
+                  color="warning"
+                  variant="outlined"
+                  icon={<Icon icon="mdi:video-off-outline" />}
+                  label={`${hostedFilm} link can't play`}
+                />
               )}
               {risky && (
                 <Chip
@@ -2308,10 +2480,10 @@ const SlideRow = ({
                 sx={{ display: "block", mb: 2 }}
               >
                 {ownBackground
-                  ? "This slide's own picture. Remove it and the slide falls back to the section background."
+                  ? "This slide's own background. Remove it and the slide falls back to the section background."
                   : sectionHasBackground
                   ? "This slide currently shows the section background. Paste a link here to give it one of its own."
-                  : "Paste an image link to put a picture behind this slide. Nothing else on this screen has to be filled in."}
+                  : "Paste an image or video link to put it behind this slide. Nothing else on this screen has to be filled in."}
               </Typography>
               <BackgroundEditor
                 value={normalizeHeroBackground(slide.background)}
@@ -2500,6 +2672,20 @@ const AdminHeroSection = () => {
       e.background.overlay < 25 &&
       e.background.blur === 0
   ).length;
+
+  // Video links that can never play: a hosted player's page, kept in its field
+  // so the merchant can see it, and ignored by the storefront. Counted link by
+  // link, because the warning names links.
+  const hostedFilmLinks = [sectionBackground, ...visible.map((e) => e.slide.background)]
+    .filter(Boolean)
+    .flatMap((bg) => [bg.videoUrl, bg.mobileVideoUrl])
+    .filter((url) => videoProviderLabel(url)).length;
+
+  // Videos that would play, held on their stills because the pause control is
+  // off: anything that moves on its own has to be stoppable (WCAG 2.2.2).
+  const heldFilms = config.showPause
+    ? 0
+    : visible.filter((e) => hasHeroVideo(e.background)).length;
 
   const dirtyCopyIds = useMemo(
     () =>
@@ -3010,6 +3196,25 @@ const AdminHeroSection = () => {
         </Alert>
       )}
 
+      {!loading && hostedFilmLinks > 0 && (
+        <Alert severity="warning" icon={<Icon icon="mdi:video-off-outline" />} sx={{ mb: 3 }}>
+          {hostedFilmLinks === 1
+            ? "One video link is a YouTube-style page rather than a video file, so it can't play behind a slide."
+            : `${hostedFilmLinks} video links are YouTube-style pages rather than video files, so they can't play behind a slide.`}{" "}
+          Upload the clip to Cloudinary and paste that link instead.
+        </Alert>
+      )}
+
+      {!loading && heldFilms > 0 && (
+        <Alert severity="warning" icon={<Icon icon="mdi:pause-circle-outline" />} sx={{ mb: 3 }}>
+          {heldFilms === 1
+            ? "The pause / play button is switched off, so the slide with a video shows its still picture instead of playing it"
+            : `The pause / play button is switched off, so the ${heldFilms} slides with a video show their still picture instead of playing it`}{" "}
+          — anything that moves on its own has to be stoppable. Switch the button on under
+          Section settings → Controls to let the video play.
+        </Alert>
+      )}
+
       <Paper sx={{ mb: 3, border: "1px solid", borderColor: "divider" }} elevation={0}>
         <Tabs
           value={tab}
@@ -3272,7 +3477,7 @@ const AdminHeroSection = () => {
                     {sectionHeader(
                       "mdi:image-outline",
                       "Default background",
-                      "One picture behind every slide. A slide with a background of its own — set on the Slides tab — uses that instead."
+                      "One picture or video behind every slide. A slide with a background of its own — set on the Slides tab — uses that instead."
                     )}
                     <BackgroundEditor
                       value={sectionBackground}
@@ -3380,7 +3585,8 @@ const AdminHeroSection = () => {
                     </Grid>
                     <Alert severity="info" icon={<Icon icon="mdi:human-cane" />} sx={{ mt: 2 }}>
                       Shoppers who ask their device for reduced motion always get a still first
-                      slide, whatever is set here.
+                      slide — and a video's still picture instead of the video — whatever is set
+                      here.
                     </Alert>
                   </CardContent>
                 </Card>
@@ -3420,9 +3626,9 @@ const AdminHeroSection = () => {
                         key: "showPause",
                         label: "Pause / play button",
                         hint:
-                          "Required while autoplay is on — switching it off " +
-                          "stops the hero autoplaying rather than leaving it " +
-                          "unstoppable",
+                          "Required while the hero moves on its own — switching " +
+                          "it off stops it autoplaying and shows each video's " +
+                          "still picture, rather than leaving either unstoppable",
                       },
                     ].map((row) => (
                       <FormControlLabel
