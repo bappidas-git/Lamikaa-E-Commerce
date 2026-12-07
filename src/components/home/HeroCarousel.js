@@ -8,7 +8,9 @@ import React, {
 import { useReducedMotion } from "framer-motion";
 import apiService from "../../services/api";
 import { useCart } from "../../hooks/useCart";
+import useInView from "../../hooks/useInView";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
+import { cldVideoFrame } from "../../utils/cloudinary";
 import { ROUTES } from "../../utils/constants";
 import { buildCartItem, productPath } from "../../utils/helpers";
 import { primaryImage, productAlt } from "../../utils/product";
@@ -16,7 +18,9 @@ import {
   buildHeroSlides,
   hasHeroBackground,
   hasHeroCta,
+  hasHeroVideo,
   heroBackgroundSrc,
+  heroBackgroundVideoSrc,
   heroLinkProps,
   heroSlideVars,
   normalizeHeroBackground,
@@ -29,6 +33,7 @@ import {
 import { Button, Chip, CloudinaryImage, GlowWrap, Price } from "../ui";
 import Logo from "../brand/Logo";
 import HeroIndex from "./HeroIndex";
+import HeroVideo from "./HeroVideo";
 import styles from "./HeroCarousel.module.css";
 
 // =============================================================================
@@ -88,6 +93,14 @@ import styles from "./HeroCarousel.module.css";
 // carry their own contrast too — see the stylesheet's "controls over a
 // photograph" block.
 //
+// A BACKGROUND MAY BE A FILM (`background.videoUrl`): a silent loop laid over
+// the slide's still — its picture, or a frame Cloudinary cuts from the film —
+// that fades in only once it is really playing, so a slow or refused film just
+// leaves the still up. It moves under the autoplay timer's own rules: never
+// under reduced motion or Save-Data, never without the pause control (which
+// pauses it too), never off-screen or in a hidden tab. Only the slide on
+// screen plays; the others load nothing until they are reached (`HeroVideo`).
+//
 // HOW BIG THE CARD IS is the admin's answer, not this component's: each slide
 // carries three multipliers (`heroMediaVars` — one for the desktop, one for the
 // tablet, one for the phone) and the stylesheet multiplies the width the
@@ -97,7 +110,8 @@ import styles from "./HeroCarousel.module.css";
 // MOTION is CSS, not a timeline, so the first slide is painted at full strength
 // on the first frame: crossfade + 1.02 -> 1 scale over --sf-duration-slow. Under
 // `prefers-reduced-motion` the token layer zeroes that duration, autoplay never
-// starts, the plate stops breathing and the pointer parallax is not attached.
+// starts, the plate stops breathing, the pointer parallax is not attached and a
+// background film shows its still.
 //
 // WCAG 2.2.2. Autoplay is only ever offered WITH its pause button — see
 // `autoplayOn` below, where hiding the control turns the autoplay off rather
@@ -124,6 +138,12 @@ const PARALLAX_MAX = 8;
 // and the parallax is a desktop pointer affordance.
 const MOBILE_QUERY = "(max-width: 768px)";
 const PARALLAX_QUERY = "(min-width: 1025px) and (pointer: fine)";
+
+// The ceiling on a background film's longer side (`cldVideo`'s `size`), and on
+// the still cut from it: 1080p behind a desktop band, 720p on a phone. A film
+// under a scrim needs no more, and a phone pays for every byte — on
+// Cloudinary's demo clip that is 3.6 MB against 1.8 MB, from 27.9 MB uploaded.
+const FILM_SIZE = { wide: 1920, phone: 1280 };
 
 // ─── Pure helpers (exported for the unit test) ───────────────────────────────
 
@@ -263,22 +283,47 @@ const themeClass = (theme) =>
 // second, wordless "image" per slide would only be noise. That is also why the
 // `<img>` carries an empty alt rather than an admin-typed one.
 //
-// A layer only exists where a picture resolved, so a carousel where one slide
-// has art and seven do not costs seven nothing.
-const HeroBackdrop = ({ layers, index, isMobile, instant, mounted }) => {
+// A layer only exists where a picture or a film resolved, so a carousel where
+// one slide has art and seven do not costs seven nothing.
+//
+// A LAYER IS A STILL, A FILM, OR BOTH. The still — the picture, or for a
+// Cloudinary film with no picture beside it, a frame Cloudinary cuts from the
+// film — is always painted first, and the film sits on it. `filmsOn` is
+// whether films may move at all (the carousel's motion rules); `filmsRunning`
+// is whether they are moving right now; and only the ACTIVE layer's film ever
+// plays. A film that may not move is drawn only where no still can stand in
+// for it, and then as its own, paused on a frame.
+const HeroBackdrop = ({
+  layers,
+  index,
+  isMobile,
+  instant,
+  mounted,
+  filmsOn = false,
+  filmsRunning = false,
+}) => {
+  const filmSize = isMobile ? FILM_SIZE.phone : FILM_SIZE.wide;
   const drawn = layers
-    .map((layer, i) => ({ ...layer, i, src: heroBackgroundSrc(layer.background, isMobile) }))
-    .filter((layer) => layer.src);
+    .map((layer, i) => {
+      const film = heroBackgroundVideoSrc(layer.background, isMobile);
+      const still =
+        heroBackgroundSrc(layer.background, isMobile) ||
+        cldVideoFrame(film, { size: filmSize });
+      return { ...layer, i, film, still };
+    })
+    .filter((layer) => layer.still || layer.film);
 
   if (drawn.length === 0) return null;
 
   return (
     <div className={cx(styles.backdrop, instant && styles.backdropInstant)} aria-hidden="true">
-      {drawn.map(({ background, panel, theme, i, src }) => {
+      {drawn.map(({ background, panel, theme, i, film, still }) => {
         // Same first-paint rule as the plate: everything past the opening slide
         // waits for the idle pass, so one background image competes for the
         // connection that paints the LCP rather than eight.
         if (i !== 0 && i !== index && !mounted) return null;
+        const moving = Boolean(film) && filmsOn;
+        const asFrame = Boolean(film) && !filmsOn && !still;
         return (
           <div
             key={i}
@@ -292,18 +337,30 @@ const HeroBackdrop = ({ layers, index, isMobile, instant, mounted }) => {
             )}
             style={heroSlideVars(background, panel)}
           >
-            <CloudinaryImage
-              src={src}
-              alt=""
-              fit="cover"
-              // A full-bleed frame: the phone rungs and the two desktop ones.
-              // 480 is dropped — no viewport this paints is that narrow once
-              // the device pixel ratio is counted.
-              widths={[640, 900, 1080, 1440, 1920]}
-              sizes="100vw"
-              priority={i === 0}
-              className={styles.backdropImage}
-            />
+            {still && (
+              <CloudinaryImage
+                src={still}
+                alt=""
+                fit="cover"
+                // A full-bleed frame: the phone rungs and the two desktop ones.
+                // 480 is dropped — no viewport this paints is that narrow once
+                // the device pixel ratio is counted.
+                widths={[640, 900, 1080, 1440, 1920]}
+                sizes="100vw"
+                priority={i === 0}
+                className={styles.backdropImage}
+              />
+            )}
+            {(moving || asFrame) && (
+              <HeroVideo
+                src={film}
+                size={filmSize}
+                playing={moving && filmsRunning && i === index}
+                frame={asFrame}
+                className={styles.backdropVideo}
+                readyClassName={styles.backdropVideoReady}
+              />
+            )}
             <span className={styles.backdropScrim} />
           </div>
         );
@@ -630,6 +687,17 @@ const HeroCarousel = ({ heroProducts }) => {
   const parallaxAllowed = useMediaFlag(PARALLAX_QUERY);
   const parallaxOn = parallaxAllowed && !prefersReducedMotion;
 
+  // What a background film needs to know about the visitor: whether their
+  // connection asked to save data (read once, for the connection the page was
+  // opened on), and whether any of the band is on screen to be watched — kept
+  // answering (`once: false`), so the film stops when the band scrolls away.
+  const [saveData] = useState(
+    () =>
+      typeof navigator !== "undefined" &&
+      Boolean(navigator.connection && navigator.connection.saveData)
+  );
+  const heroInView = useInView(heroRef, { once: false, amount: 0.05 });
+
   // ── Config ───────────────────────────────────────────────────────────────
   // The hero's own collection — the master toggle, autoplay, timer, chrome,
   // theme, height, the default composition and the slide list. Nothing else on
@@ -739,6 +807,19 @@ const HeroCarousel = ({ heroProducts }) => {
     overlayOpen;
 
   const running = autoplayOn && !paused;
+
+  // ── Films ────────────────────────────────────────────────────────────────
+  // A background film moves on its own, so it answers to WCAG 2.2.2 exactly as
+  // the timer does: it plays only where the pause control is on offer (and that
+  // control pauses it too), never for a visitor who asked for reduced motion,
+  // and not on a connection that asked to save data — those get its still. It
+  // does NOT stop for a hover or for focus: those pause the timer so a visitor
+  // can read, and a picture freezing under the pointer would read as broken.
+  // It does stop for the pause button, a hidden tab and the band scrolled out
+  // of view: a film nobody is watching is battery spent on nothing.
+  const filmsOn = config.showPause && !prefersReducedMotion && !saveData;
+  const filmMotion = filmsOn && slides.some((entry) => hasHeroVideo(entry.background));
+  const filmsRunning = filmMotion && !userPaused && !tabHidden && heroInView;
 
   // The tab going away is a pause, not a wasted slide: a visitor who comes back
   // must not find the carousel four products further on.
@@ -942,7 +1023,8 @@ const HeroCarousel = ({ heroProducts }) => {
         {/* The brand slide has no product, so it takes the SECTION picture —
             the wordmark still lands on whatever the merchant chose for the
             band, rather than the hero losing its art the moment it is switched
-            off or the catalogue cannot be reached. */}
+            off or the catalogue cannot be reached. It never plays a film:
+            there is no pause control on this slide, so a film shows its still. */}
         <HeroBackdrop
           layers={[
             {
@@ -1034,6 +1116,8 @@ const HeroCarousel = ({ heroProducts }) => {
         isMobile={isMobile}
         instant={instant}
         mounted={restMounted}
+        filmsOn={filmsOn}
+        filmsRunning={filmsRunning}
       />
 
       {/* The header watches this: transparent while the hero's opening band is
@@ -1104,6 +1188,7 @@ const HeroCarousel = ({ heroProducts }) => {
           shortNames={shortNames}
           intervalMs={config.intervalMs}
           autoplayOn={autoplayOn}
+          filmOn={filmMotion}
           paused={paused}
           userPaused={userPaused}
           showArrows={config.showArrows}

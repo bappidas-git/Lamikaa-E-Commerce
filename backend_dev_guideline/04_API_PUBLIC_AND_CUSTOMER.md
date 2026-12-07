@@ -342,20 +342,25 @@ Public. The `heroConfig` document, as stored:
   "layout": { "preset": "text-left", "align": "auto", "vertical": "center", "panel": "auto",
               "panelStrength": 0, "mediaScale": { "desktop": 100, "tablet": 100, "mobile": 100 },
               "showCopy": true, "showMedia": true, "showActions": true, "theme": "inherit" },
-  "background": { "url": "https://…", "mobileUrl": "https://…", "position": "center",
-                  "overlay": 20, "blur": 0, "showContent": true },
+  "background": { "url": "https://…", "mobileUrl": "https://…", "videoUrl": "", "mobileVideoUrl": "",
+                  "position": "center", "overlay": 20, "blur": 0, "showContent": true },
   "slides": [
     { "id": "product-1", "kind": "product", "productId": 1, "enabled": true, "label": "", "eyebrow": "",
       "headline": "", "subtext": "", "badges": [],
       "media": { "url": "", "mobileUrl": "", "alt": "" },
       "primaryCta": { "label": "", "href": "" }, "secondaryCta": { "label": "", "href": "" },
-      "background": { "url": "https://…", "mobileUrl": "", "position": "center", "overlay": 55, "blur": 0, "showContent": true },
+      "background": { "url": "https://…", "mobileUrl": "", "videoUrl": "https://res.cloudinary.com/…/video/upload/…/clip.mp4",
+                      "mobileVideoUrl": "", "position": "center", "overlay": 55, "blur": 0, "showContent": true },
       "layout": { "theme": "dark" }, "theme": "inherit" },
     { "id": "hs-mu168lak-1", "kind": "custom", "productId": null, "enabled": true, "label": "Poster 1", "…": "…" }
   ],
   "updatedAt": "2026-09-29T07:34:55.212Z"
 }
 ```
+
+A `background` may carry a video as well as (or instead of) a picture: `videoUrl` and
+`mobileVideoUrl` are plain link strings, `""` when unset, and older records simply lack them.
+The storefront decides what can play; the server stores the strings as sent.
 
 **Treat this document as opaque.** The admin's hero editor owns its structure and sends the
 whole object on save. Do not validate inner keys, do not drop unknown keys, keep `null`s as

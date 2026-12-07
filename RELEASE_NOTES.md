@@ -1,5 +1,53 @@
 # Release notes
 
+## 1.5.0-lamikaa — 2026-12-07
+
+A slide in the home hero can now have a video behind it instead of — or as
+well as — a picture. Until now the hero's background, a poster's included, was
+image-only, and video lived only on the product page.
+
+### Added
+
+- **Background video URL, on every slide and on the section default.** Admin →
+  Home & Hero → a slide → Background now has a **Background video URL** field
+  and a **Phone video URL** field beside the picture's two. Paste an `.mp4` or
+  `.webm` link, or a Cloudinary video link, and the clip plays behind the slide
+  as a silent loop. It works the same on a product slide, on a poster, and on
+  Section settings → Default background, which every slide without a background
+  of its own inherits. The two new keys are `videoUrl` and `mobileVideoUrl` on
+  the existing `background` record — the backend stores the hero as one JSON
+  document, so nothing on the server changes.
+- **The picture is the video's still.** It paints first and the video fades in
+  over it once it is really playing, so a slow connection, a refused autoplay
+  (iOS Low Power Mode), an unsupported codec or a dead link all look like a
+  photograph rather than a black box. Shoppers who ask their device for reduced
+  motion, or who have Save-Data on, get the still and never download the video.
+  A Cloudinary video with no picture beside it supplies its own still, a frame
+  Cloudinary cuts from the clip.
+- **The pause / play button stops the video.** It is drawn whenever a video can
+  play, even on a hero with one slide that never advances, and is named for what
+  it stops ("Pause the video", or "Pause the carousel" while the slides
+  advance). A video only plays while that button is switched on: with it off
+  the slide shows its still, and the admin says so above the tabs.
+- **Light on the network.** Only the slide on screen plays; the others load
+  nothing until they are reached. The video also pauses when the hero is
+  scrolled out of view or the tab is hidden. A Cloudinary video is delivered
+  without its audio track and capped at 1920px (1280px on a phone): Cloudinary's
+  own 27.9 MB demo clip arrives as 3.6 MB on a desktop and 1.8 MB on a phone.
+- **The admin shows the video where it shows the picture.** A small playing
+  preview sits beside the link, the live preview plays it under the slide's
+  copy, and the slide's row is marked **Video**.
+
+### Not supported
+
+- **YouTube, Vimeo and other hosted-player links** cannot play behind a slide:
+  those services only show their videos in their own player, with their buttons
+  and branding. The field marks such a link in red, the slide's row says the
+  link can't play, and the storefront ignores it and shows the picture. Upload
+  the clip to Cloudinary and paste that link instead.
+- **The card over the picture** (a poster's own image, or a product's pack
+  shot) is still a picture only.
+
 ## 1.4.3-lamikaa — 2026-09-14
 
 Two things a merchant saw on the home page and could not explain: a hard line

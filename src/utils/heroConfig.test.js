@@ -29,13 +29,16 @@ import {
   diffHeroLayout,
   hasHeroBackground,
   hasHeroCta,
+  hasHeroVideo,
   heroBackgroundSrc,
   heroBackgroundVars,
+  heroBackgroundVideoSrc,
   heroLinkProps,
   heroMediaVars,
   heroSlideVars,
   isHeroBackgroundOnly,
   isHeroPoster,
+  isHeroVideoPlayable,
   normalizeHeroBackground,
   normalizeHeroConfig,
   normalizeHeroLayout,
@@ -48,10 +51,14 @@ import {
   resolveHeroLayout,
   resolveHeroPanel,
   resolveHeroTheme,
+  resolveSlideBackground,
 } from "./heroConfig";
 
 const DESKTOP = "https://res.cloudinary.com/v8vrixwq/image/upload/v1/hero-wide.jpg";
 const PHONE = "https://res.cloudinary.com/v8vrixwq/image/upload/v1/hero-tall.jpg";
+const FILM = "https://res.cloudinary.com/v8vrixwq/video/upload/v1/hero-loop.mp4";
+const FILM_TALL = "https://res.cloudinary.com/v8vrixwq/video/upload/v1/hero-loop-tall.mp4";
+const YOUTUBE = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
 
 describe("normalizeHeroBackground", () => {
   it("fills in a complete record from nothing at all", () => {
@@ -125,6 +132,96 @@ describe("hasHeroBackground / heroBackgroundSrc", () => {
     expect(heroBackgroundSrc(tallOnly, false)).toBe(PHONE);
     expect(heroBackgroundSrc(normalizeHeroBackground({}), false)).toBe("");
     expect(heroBackgroundSrc(null, false)).toBe("");
+  });
+});
+
+// A background may be a FILM: a silent loop behind the slide, with the picture
+// beside it as its still. What matters is that a film is art everywhere a
+// picture is, and that a link a <video> cannot play is never treated as one.
+describe("a film behind the slide", () => {
+  it("reads the film's links in either spelling, and defaults them to blank", () => {
+    expect(normalizeHeroBackground({ url: DESKTOP }).videoUrl).toBe("");
+    expect(normalizeHeroBackground({ url: DESKTOP }).mobileVideoUrl).toBe("");
+    const bg = normalizeHeroBackground({ videoUrl: `  ${FILM} `, mobileVideo: FILM_TALL });
+    expect(bg.videoUrl).toBe(FILM);
+    expect(bg.mobileVideoUrl).toBe(FILM_TALL);
+    expect(normalizeHeroBackground({ video: FILM }).videoUrl).toBe(FILM);
+  });
+
+  it("is a whole background on its own — no picture needed", () => {
+    const bg = normalizeHeroBackground({ videoUrl: FILM });
+    expect(hasHeroVideo(bg)).toBe(true);
+    expect(hasHeroBackground(bg)).toBe(true);
+    expect(heroBackgroundSrc(bg, false)).toBe("");
+  });
+
+  it("plays a file, and never a hosted player's page", () => {
+    expect(isHeroVideoPlayable(FILM)).toBe(true);
+    expect(isHeroVideoPlayable("https://cdn.example.com/loop.webm")).toBe(true);
+    expect(isHeroVideoPlayable(YOUTUBE)).toBe(false);
+    expect(isHeroVideoPlayable("https://vimeo.com/76979871")).toBe(false);
+    expect(isHeroVideoPlayable("   ")).toBe(false);
+    // Kept as typed, so the admin can say why it does not play — but a hosted
+    // page alone is not a background.
+    const hosted = normalizeHeroBackground({ videoUrl: YOUTUBE });
+    expect(hosted.videoUrl).toBe(YOUTUBE);
+    expect(hasHeroVideo(hosted)).toBe(false);
+    expect(hasHeroBackground(hosted)).toBe(false);
+  });
+
+  it("hands each device its own cut, and lets one stand in for the other", () => {
+    const both = normalizeHeroBackground({ videoUrl: FILM, mobileVideoUrl: FILM_TALL });
+    expect(heroBackgroundVideoSrc(both, false)).toBe(FILM);
+    expect(heroBackgroundVideoSrc(both, true)).toBe(FILM_TALL);
+    expect(heroBackgroundVideoSrc(normalizeHeroBackground({ videoUrl: FILM }), true)).toBe(FILM);
+    expect(
+      heroBackgroundVideoSrc(normalizeHeroBackground({ mobileVideoUrl: FILM_TALL }), false)
+    ).toBe(FILM_TALL);
+    expect(heroBackgroundVideoSrc(normalizeHeroBackground({}), false)).toBe("");
+    expect(heroBackgroundVideoSrc(null, true)).toBe("");
+  });
+
+  it("leaves a phone on the desktop's film when its own cut is a hosted page", () => {
+    const bg = normalizeHeroBackground({ videoUrl: FILM, mobileVideoUrl: YOUTUBE });
+    expect(heroBackgroundVideoSrc(bg, true)).toBe(FILM);
+  });
+
+  it("wins whole over the section's picture, framed by its own settings", () => {
+    const config = normalizeHeroConfig({ background: { url: DESKTOP, overlay: 20 } });
+    const bg = resolveSlideBackground(
+      { background: { videoUrl: FILM, overlay: 70 } },
+      null,
+      config
+    );
+    expect(bg.videoUrl).toBe(FILM);
+    expect(bg.url).toBe("");
+    expect(bg.overlay).toBe(70);
+  });
+
+  it("falls back to the section when a slide's only link is a hosted page", () => {
+    const config = normalizeHeroConfig({ background: { url: DESKTOP } });
+    const bg = resolveSlideBackground({ background: { videoUrl: YOUTUBE } }, null, config);
+    expect(bg.url).toBe(DESKTOP);
+  });
+
+  it("gives the copy its ground over a film exactly as over a photograph", () => {
+    const film = normalizeHeroBackground({ videoUrl: FILM, overlay: 0 });
+    expect(resolveHeroPanel(film, DEFAULT_HERO_LAYOUT)).toEqual({
+      kind: "scrim",
+      strength: HERO_PANEL_FLOOR,
+    });
+  });
+
+  it("is enough on its own to put a poster on the stage", () => {
+    const config = normalizeHeroConfig({
+      slides: [{ id: "film", kind: "custom", background: { videoUrl: FILM } }],
+    });
+    expect(buildHeroSlides([], config).map((s) => s.key)).toEqual(["film"]);
+    // A poster whose only link is a hosted page has nothing to show.
+    const hosted = normalizeHeroConfig({
+      slides: [{ id: "yt", kind: "custom", background: { videoUrl: YOUTUBE } }],
+    });
+    expect(buildHeroSlides([], hosted)).toEqual([]);
   });
 });
 

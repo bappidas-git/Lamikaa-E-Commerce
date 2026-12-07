@@ -52,6 +52,16 @@
 // drops the scrim to 0 does not lose the headline; the plate under it comes up
 // to meet them.
 //
+// A BACKGROUND MAY BE A FILM. `background.videoUrl` (and an optional phone cut,
+// `mobileVideoUrl`) is a short, silent loop played behind the slide, and the
+// picture beside it becomes the film's STILL: what paints first, what a shopper
+// who asked for less motion or less data sees instead, and what stays up if the
+// film cannot play. A film is art everywhere a picture is — it earns the plate
+// under the copy, it dresses a poster with nothing else on it — so the rules
+// below never ask which of the two they are painting over. Only a link a
+// `<video>` element can play is a film: a YouTube or Vimeo page is a PLAYER,
+// not a file (see `utils/videoSource`), and a background never becomes one.
+//
 // THE CARD'S SIZE IS THREE NUMBERS, AND THEY ARE PERCENTAGES. `layout.
 // mediaScale` holds one for the desktop, one for the tablet and one for the
 // phone, because a pack that reads on a 27" monitor can dominate a 13" laptop
@@ -71,6 +81,8 @@
 // Laravel side may answer with a partial record, and a record written by an
 // older build must resolve to the designed default rather than to `undefined`.
 // =============================================================================
+
+import { isEmbedVideo } from "./videoSource";
 
 // ─── Vocabularies (shared by the admin selects and the renderer) ─────────────
 
@@ -226,15 +238,25 @@ export const DEFAULT_HERO_EYEBROW = "Black Rice Ritual";
 
 // ─── The background record (section default AND per-slide) ───────────────────
 //
-// ONE shape, used at both levels. Only `url` is a decision a merchant has to
-// make; every other key has a designed answer, which is what lets a background
-// be uploaded on its own with nothing else filled in.
+// ONE shape, used at both levels. The only decision a merchant has to make is a
+// link — a picture, a film or both; every other key has a designed answer,
+// which is what lets a background be uploaded on its own with nothing else
+// filled in.
 export const DEFAULT_HERO_BACKGROUND = {
   // The picture. Any http(s) image link — a Cloudinary asset is delivered
   // responsively (f_auto/q_auto + srcset), anything else is used as given.
+  // Beside a film it is the film's still (see the header).
   url: "",
   // Optional phone frame (≤768px). Blank means "use `url` on every device".
   mobileUrl: "",
+  // The film: a video FILE — an .mp4/.webm, or a Cloudinary video link, which
+  // is delivered silent and size-capped (`cldVideo`). Played muted, looped and
+  // inline behind the slide. A hosted player's page (YouTube, Vimeo…) is kept
+  // as typed, so the admin can say why it does not play, and never played.
+  videoUrl: "",
+  // Optional phone cut (≤768px) — lighter, or shot upright. Blank means "play
+  // `videoUrl` on every device", by the same rule as the picture.
+  mobileVideoUrl: "",
   // Which part of the picture the cover fit keeps. An `object-position` keyword.
   position: "center",
   // How hard the scrim over the picture is, 0–100. Unlike the build this
@@ -420,7 +442,8 @@ const stringList = (value) =>
  *     valid background;
  *   • `null`/`undefined`/a stray type is "no background", never a crash;
  *   • the older key spellings a hand-written record might carry (`image`,
- *     `mobileImage`) are read, so nothing has to be migrated by hand.
+ *     `mobileImage`, and `video`/`mobileVideo` for the film) are read, so
+ *     nothing has to be migrated by hand.
  *
  * @param {object|string|null} raw
  * @returns {typeof DEFAULT_HERO_BACKGROUND}
@@ -433,6 +456,8 @@ export const normalizeHeroBackground = (raw) => {
   return {
     url: trimmed(bg.url) || trimmed(bg.image),
     mobileUrl: trimmed(bg.mobileUrl) || trimmed(bg.mobileImage),
+    videoUrl: trimmed(bg.videoUrl) || trimmed(bg.video),
+    mobileVideoUrl: trimmed(bg.mobileVideoUrl) || trimmed(bg.mobileVideo),
     position: oneOf(
       bg.position,
       HERO_BACKGROUND_POSITIONS,
@@ -449,12 +474,45 @@ export const normalizeHeroBackground = (raw) => {
   };
 };
 
-/** Is there a picture to draw at all? The gate every background rule sits behind. */
-export const hasHeroBackground = (background) =>
-  Boolean(background && (background.url || background.mobileUrl));
+/**
+ * Can a `<video>` element play this link? Any link but a hosted player's page.
+ *
+ * YouTube, Vimeo and the rest publish an HTML player, not a media file — there
+ * is no muted, chromeless, cover-fitted loop to be had from one without
+ * loading a third party's player, scripts and cookies on every visit to the
+ * home page. So a background film is a FILE, and an unrecognised link is
+ * treated as one (the same rule `utils/videoSource` has): a dead file fails
+ * quietly behind its still, which is the honest outcome.
+ */
+export const isHeroVideoPlayable = (url) => Boolean(trimmed(url)) && !isEmbedVideo(url);
 
 /**
- * The file this device should fetch.
+ * The film this device should play — by the picture's own rule, each link
+ * stands in for the other — and only ever a link it CAN play, so a phone cut
+ * pasted as a YouTube page leaves the phones on the desktop's film rather than
+ * on nothing.
+ */
+export const heroBackgroundVideoSrc = (background, isMobile = false) => {
+  if (!background) return "";
+  const film = (url) => (isHeroVideoPlayable(url) ? trimmed(url) : "");
+  const wide = film(background.videoUrl);
+  const tall = film(background.mobileVideoUrl);
+  return isMobile ? tall || wide : wide || tall;
+};
+
+/** Does this background carry a film that can actually play? */
+export const hasHeroVideo = (background) => Boolean(heroBackgroundVideoSrc(background));
+
+/** Is there a picture — or a film — to draw at all? The gate every background
+    rule sits behind, so a film earns the plate, the scrim and the poster's
+    right to be shown exactly as a picture does. */
+export const hasHeroBackground = (background) =>
+  Boolean(
+    background && (background.url || background.mobileUrl || hasHeroVideo(background))
+  );
+
+/**
+ * The PICTURE this device should fetch (the film is `heroBackgroundVideoSrc`).
  *
  * Each URL stands in for the other, so ONE upload is always enough: a merchant
  * who only ever sets `url` gets it on a phone too, and one who only has a
