@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { fireAlert } from "../../utils/alerts";
 import { useCart } from "../../context/CartContext";
 import { useAuth } from "../../hooks/useAuth";
@@ -9,6 +10,7 @@ import {
   formatCurrency,
   formatDate,
   normalizeOrderAddress,
+  productPath,
 } from "../../utils/helpers";
 import ReviewModal from "../../components/ReviewModal/ReviewModal";
 import ReturnModal from "../../components/ReturnModal/ReturnModal";
@@ -82,6 +84,16 @@ const ORDERS_PER_PAGE = 5;
 // the badge on the product page was already reading the other one.
 const RETURN_WINDOW_DAYS = STOREFRONT_CONFIG.returnsWindowDays;
 const TIMELINE_STEPS = ["Placed", "Shipped", "Delivered"];
+
+// Where an order line's picture leads: the product it was bought as, the same
+// `productPath` the cart lines link through. An order line is a snapshot, and
+// both backends write `productId` onto it, never the slug, so this is
+// `/product/<id>` — which the product page resolves and then canonicalises to
+// the slug URL, replacing the entry so Back still returns to this page. A line
+// with no productId names no product, and stays a picture rather than becoming
+// a link to `/product/undefined`.
+const itemHref = (item) =>
+  item?.slug || item?.productId != null ? productPath(item) : null;
 
 /* ------------------------------------------------------------------ */
 /*  Marks — hairline line art, never a filled icon                     */
@@ -763,20 +775,32 @@ const OrderHistory = () => {
                       {/* The pieces, and the total */}
                       <div className={styles.pieces}>
                         <div className={styles.plates}>
-                          {visibleItems.map((item, i) => (
-                            <CloudinaryImage
-                              key={i}
-                              src={item.image}
-                              alt={item.name || "Product"}
-                              plate
-                              ar="1:1"
-                              pad
-                              aspectRatio="1 / 1"
-                              widths={[112, 168, 224]}
-                              sizes="56px"
-                              className={styles.plate}
-                            />
-                          ))}
+                          {visibleItems.map((item, i) => {
+                            const href = itemHref(item);
+                            const plate = (
+                              <CloudinaryImage
+                                src={item.image}
+                                alt={item.name || "Product"}
+                                plate
+                                ar="1:1"
+                                pad
+                                aspectRatio="1 / 1"
+                                widths={[112, 168, 224]}
+                                sizes="56px"
+                                className={styles.plate}
+                              />
+                            );
+                            // The strip prints no names, so here the picture
+                            // IS the link: in the tab order, and named by the
+                            // image's alt — the product's name.
+                            return href ? (
+                              <Link key={i} to={href} className={styles.plateLink}>
+                                {plate}
+                              </Link>
+                            ) : (
+                              <React.Fragment key={i}>{plate}</React.Fragment>
+                            );
+                          })}
                           {remainingCount > 0 && (
                             <span className={styles.plateMore}>+{remainingCount} more</span>
                           )}
@@ -1035,21 +1059,49 @@ const OrderHistory = () => {
                                   const existing =
                                     item.productId != null ? reviewFor(item.productId) : null;
                                   const sc = existing ? REVIEW_STATUS[existing.status] : null;
+                                  const href = itemHref(item);
+                                  const thumb = (
+                                    <CloudinaryImage
+                                      src={item.image}
+                                      alt={href ? "" : item.name || "Product"}
+                                      plate
+                                      ar="1:1"
+                                      pad
+                                      aspectRatio="1 / 1"
+                                      widths={[112, 168, 224]}
+                                      sizes="56px"
+                                      className={styles.lineThumb}
+                                    />
+                                  );
                                   return (
                                     <li key={i} className={styles.line}>
-                                      <CloudinaryImage
-                                        src={item.image}
-                                        alt={item.name || "Product"}
-                                        plate
-                                        ar="1:1"
-                                        pad
-                                        aspectRatio="1 / 1"
-                                        widths={[112, 168, 224]}
-                                        sizes="56px"
-                                        className={styles.lineThumb}
-                                      />
+                                      {/* The cart's pattern: the picture opens the
+                                          product for a pointer, and the name beside
+                                          it is the one link a keyboard or a screen
+                                          reader meets, so a line is not announced
+                                          twice. */}
+                                      {href ? (
+                                        <Link
+                                          to={href}
+                                          className={styles.lineThumbLink}
+                                          tabIndex={-1}
+                                          aria-hidden="true"
+                                        >
+                                          {thumb}
+                                        </Link>
+                                      ) : (
+                                        thumb
+                                      )}
                                       <div className={styles.lineBody}>
-                                        <p className={styles.lineName}>{item.name}</p>
+                                        <p className={styles.lineName}>
+                                          {href ? (
+                                            <Link to={href} className={styles.lineNameLink}>
+                                              {item.name}
+                                            </Link>
+                                          ) : (
+                                            item.name
+                                          )}
+                                        </p>
                                         {item.variantName && (
                                           <span className={styles.lineVariant}>
                                             {item.variantName}
