@@ -24,10 +24,15 @@ jest.mock("../../services/api", () => ({
     coupons: { getActive: jest.fn() },
   },
 }));
-jest.mock("../../hooks/useCart", () => ({ useCart: () => ({ addToCart: jest.fn() }) }));
+// One cart for the file, so a test can say that nothing reached it.
+const mockAddToCart = jest.fn();
+jest.mock("../../hooks/useCart", () => ({ useCart: () => ({ addToCart: mockAddToCart }) }));
 jest.mock("../../context/WishlistContext", () => ({
   useWishlist: () => ({ toggleWishlist: jest.fn(), isInWishlist: () => false }),
 }));
+// The admin's Deal of the Day picks. Empty means the automatic set (the most
+// reduced products); a test that needs a pick of its own sets it.
+let mockDealOfTheDayIds = [];
 jest.mock("../../context/DealsConfigContext", () => ({
   useDealsConfig: () => ({
     loading: false,
@@ -36,7 +41,7 @@ jest.mock("../../context/DealsConfigContext", () => ({
       hero: { tag: "Offers", title: "Offers", subtitle: "" },
       timer: { enabled: false },
       featuredCouponIds: [],
-      dealOfTheDayIds: [],
+      dealOfTheDayIds: mockDealOfTheDayIds,
       featuredProductIds: [],
     },
   }),
@@ -225,7 +230,7 @@ describe("the voucher Copy control", () => {
 });
 
 // =============================================================================
-// The Deal of the Day follows the store's currency
+// The Deal of the Day — the store's currency, and picks with no price yet
 // =============================================================================
 // Every product record carries a legacy `currency: "INR"` (the seed and the
 // Laravel API both default it). The feature used to hand that to
@@ -233,8 +238,15 @@ describe("the voucher Copy control", () => {
 // General its figures stayed in rupees while the markdown wall repainted.
 // StoreSettingsProvider mirrors the setting with setActiveCurrency; the page is
 // rendered here with the store already switched.
+//
+// The admin can also pick a product whose price is not set yet. The feature
+// used to print 0.00 for it over an Add to Cart that threw PRICE_TBA in
+// buildCartItem and added nothing.
 describe("the Deal of the Day", () => {
-  afterEach(() => setActiveCurrency("INR", "₹"));
+  afterEach(() => {
+    setActiveCurrency("INR", "₹");
+    mockDealOfTheDayIds = [];
+  });
 
   it("prints its prices in the store's currency, not the product record's", async () => {
     setActiveCurrency("USD", "$");
@@ -264,5 +276,40 @@ describe("the Deal of the Day", () => {
     expect(within(deal).getByText("$500.00")).toBeInTheDocument();
     expect(within(deal).getByText("You save $110.00")).toBeInTheDocument();
     expect(deal).not.toHaveTextContent("₹");
+  });
+
+  it("shows a pick with no price as 'Price on launch', with nothing to add", async () => {
+    mockDealOfTheDayIds = [5];
+    apiService.products.getAll.mockResolvedValue([
+      {
+        id: 5,
+        slug: "black-rice-face-mist",
+        name: "Black Rice Face Mist",
+        categoryId: 1,
+        price: null,
+        priceTBA: true,
+        comparePrice: 0,
+        currency: "INR",
+        stock: 100,
+        images: [],
+      },
+    ]);
+    apiService.categories.getAll.mockResolvedValue([{ id: 1, name: "Face Care" }]);
+    apiService.coupons.getActive.mockResolvedValue([]);
+    render(
+      <MemoryRouter initialEntries={["/special-offers"]}>
+        <SpecialOffers />
+      </MemoryRouter>
+    );
+
+    const deal = await screen.findByRole("region", { name: "Deal of the Day" });
+    expect(within(deal).getByText("Black Rice Face Mist")).toBeInTheDocument();
+    expect(within(deal).getByText("Price on launch")).toBeInTheDocument();
+    expect(deal).not.toHaveTextContent(/0\.00|% off|You save/);
+
+    const button = within(deal).getByRole("button", { name: "Coming soon" });
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(mockAddToCart).not.toHaveBeenCalled();
   });
 });

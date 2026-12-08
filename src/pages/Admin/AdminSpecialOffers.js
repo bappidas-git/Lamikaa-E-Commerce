@@ -312,7 +312,9 @@ const AdminSpecialOffers = () => {
   const getProductOption = useCallback((p) => {
     const mp = getProductMinPrice(p);
     const d = getProductMaxDiscount(p);
-    const bits = [formatCurrency(mp.sellingPrice)];
+    // An unpriced product is labelled the way Admin → Products labels it, not
+    // as a price of 0, so the merchant knows what a pick will show shoppers.
+    const bits = [mp.unknown ? "Price on launch" : formatCurrency(mp.sellingPrice)];
     if (d > 0) bits.push(`${d}% off`);
     if (p.sku) bits.push(p.sku);
     return {
