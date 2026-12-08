@@ -708,9 +708,11 @@ const ProductDetailsView = ({
           // The blended average the page itself prints, not the stored one.
           rating: displayAvg,
           ratingCount: totalRatingsCount,
+          // The currency the page prints the price in (Settings > General).
+          currency: settings.store.currency,
         }),
       ].filter(Boolean),
-    [trail, product, category, displayAvg, totalRatingsCount]
+    [trail, product, category, displayAvg, totalRatingsCount, settings.store.currency]
   );
 
   useSeo({
@@ -916,7 +918,9 @@ const ProductDetailsView = ({
           {/* ── Complete the ritual ───────────────────────────────────────
               The chapter's own h2 carries the title, so the bundle renders its
               note and its plates without repeating it; the related rail drops
-              to an h3 under the same heading. */}
+              to an h3 under the same heading. No `currency` is passed: the
+              total prints in the store's currency, like the rows above it —
+              `product.currency` is a legacy "INR" on every product record. */}
           {hasCrossSell && (
             <Chapter
               id="complete-the-ritual"
@@ -928,7 +932,6 @@ const ProductDetailsView = ({
                 anchor={product}
                 companions={bundle}
                 onAddToCart={addToCart}
-                currency={product.currency}
                 title={null}
               />
 

@@ -11,7 +11,7 @@ import {
   resolvePrice,
   isPriceKnown,
 } from "./product";
-import { buildCartItem, getProductMinPrice } from "./helpers";
+import { buildCartItem, getProductMaxDiscount, getProductMinPrice } from "./helpers";
 
 // =============================================================================
 // product — the media mirror and the placeholder-aware price
@@ -331,5 +331,8 @@ describe("price", () => {
     expect(isPriceKnown({ price: 390, priceTBA: true })).toBe(false);
     expect(isPriceKnown({ price: 390 })).toBe(true);
     expect(isPriceKnown({ price: null, variants: [{ id: 1, price: 249 }] })).toBe(true);
+    // Nor is a held-back listing a deal: its stored numbers rank no discount.
+    expect(getProductMaxDiscount({ price: 390, comparePrice: 500, priceTBA: true })).toBe(0);
+    expect(getProductMaxDiscount({ price: 390, comparePrice: 500 })).toBe(22);
   });
 });

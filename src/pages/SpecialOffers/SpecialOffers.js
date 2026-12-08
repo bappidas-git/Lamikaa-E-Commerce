@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   GlassCard,
+  Price,
   Skeleton,
 } from "../../components/ui";
 import apiService from "../../services/api";
@@ -23,7 +24,7 @@ import {
   PLACEHOLDER_IMG,
   onImageError,
 } from "../../utils/helpers";
-import { stageSrc } from "../../utils/product";
+import { isPriceKnown, stageSrc } from "../../utils/product";
 import { resolveCountdownTarget, diffToParts } from "../../utils/dealsConfig";
 import { reveal } from "../../theme/motion";
 import { ROUTES } from "../../utils/constants";
@@ -457,21 +458,40 @@ const Voucher = ({ coupon, copied, onCopy }) => {
 // The page's one large gesture: a 4:5 plate, the name in the display serif, the
 // price cluster, and — only where the arithmetic supports it — the savings line.
 // A feature the admin picked that carries no markdown simply prints its price.
+//
+// A PICK WITH NO PRICE YET SAYS SO. The admin can feature any active product,
+// the ones still waiting on their MRP (`priceTBA`) included. Such a feature
+// wears the storefront's "Price on launch" chip instead of a figure, and its
+// button reads "Coming soon" and is disabled — exactly how the shared card in
+// the wall below treats the same product. It used to print a price of 0.00
+// over an Add to Cart that threw PRICE_TBA in buildCartItem and added nothing.
 const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }) => {
   const { sellingPrice, originalPrice, discount } = getProductMinPrice(product);
   const saving = originalPrice - sellingPrice;
   const outOfStock = product.stock === 0;
+  const comingSoon = !isPriceKnown(product);
+  const unavailable = outOfStock || comingSoon;
   const [added, flashAdded] = useAddedFlash();
 
   const handleAdd = () => {
-    if (outOfStock) return;
+    if (unavailable) return;
     onAddToCart(product);
     flashAdded();
   };
 
+  // "Coming soon" first, as on the shared card: a product with no price cannot
+  // be bought whatever its stock says.
+  const actionLabel = comingSoon
+    ? "Coming soon"
+    : outOfStock
+    ? "Out of Stock"
+    : added
+    ? "Added ✓"
+    : "Add to Cart";
+
   return (
     <motion.article
-      className={`${styles.feature} ${outOfStock ? styles.isOut : ""}`}
+      className={`${styles.feature} ${unavailable ? styles.isUnavailable : ""}`}
       {...reveal(reduceMotion, { index })}
     >
       <div className={styles.featureMedia}>
@@ -501,22 +521,28 @@ const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }
           {product.name}
         </Link>
 
-        <div className={styles.priceRow}>
-          <span className={styles.price}>{formatCurrency(sellingPrice, product.currency)}</span>
-          {discount > 0 && (
-            <>
-              <span className={styles.compare}>
-                {formatCurrency(originalPrice, product.currency)}
-              </span>
-              <span className={styles.percentOff}>{discount}% off</span>
-            </>
-          )}
-        </div>
+        {/* No price yet: the shared chip, not a figure. `live={false}` because
+            the chip arrives with its feature and never changes in place. */}
+        {comingSoon ? (
+          <Price product={product} size="md" live={false} />
+        ) : (
+          /* In the store's currency (Admin → Settings → General), like every
+             other price on the page. Never `product.currency`: every product
+             record carries a legacy "INR" there whatever the admin has chosen,
+             and passing it pinned these figures to ₹ after a currency change. */
+          <div className={styles.priceRow}>
+            <span className={styles.price}>{formatCurrency(sellingPrice)}</span>
+            {discount > 0 && (
+              <>
+                <span className={styles.compare}>{formatCurrency(originalPrice)}</span>
+                <span className={styles.percentOff}>{discount}% off</span>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Printed only where comparePrice genuinely exceeds the price paid. */}
-        {saving > 0 && (
-          <p className={styles.savings}>You save {formatCurrency(saving, product.currency)}</p>
-        )}
+        {saving > 0 && <p className={styles.savings}>You save {formatCurrency(saving)}</p>}
       </div>
 
       {/* Outside the body, so the growing body pushes it to the foot of the
@@ -526,9 +552,9 @@ const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }
         type="button"
         className={`${styles.featureBtn} ${added ? styles.btnAdded : ""}`}
         onClick={handleAdd}
-        disabled={outOfStock}
+        disabled={unavailable}
       >
-        {outOfStock ? "Out of Stock" : added ? "Added ✓" : "Add to Cart"}
+        {actionLabel}
       </button>
     </motion.article>
   );

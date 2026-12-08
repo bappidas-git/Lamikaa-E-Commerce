@@ -1,5 +1,63 @@
 # Release notes
 
+## 1.5.1-lamikaa — 2026-12-08
+
+A currency picked in Admin → Settings → General reached every price on the site
+except three: the Deal of the Day on the Offers page, the total under "Complete
+the ritual" on a product page, and the currency a product page tells search
+engines. All three read the product record's own `currency` field instead of
+the store's, and every product carries `"INR"` there: the seed, the admin's
+product form and the Laravel API all default it, and no screen changes it. All
+three now follow the store's setting.
+
+The Deal of the Day also stops selling a product that has no price yet. The
+admin can feature any active product, and one still waiting on its MRP used to
+appear at 0.00 over an Add to Cart that did nothing.
+
+### Fixed
+
+- **The Deal of the Day prints in the store's currency.** Its price, the
+  struck-through original and the "You save" line were formatted with
+  `product.currency`, so they stayed in ₹ after the store switched currency
+  while the product cards below them on the same page repainted. Switching the
+  admin to Euro now shows €390.00 in both places, on a fresh load and in an
+  Offers tab that was already open.
+- **The "Complete the ritual" total on a product page matches its rows.** The
+  rows already followed the store's currency; the total was handed
+  `product.currency` and stayed in rupees, so a store set to US dollars showed
+  $390.00 and $600.00 over a total of ₹990.00.
+- **The product page's structured data names the store's currency.** The
+  `Offer` in the page's JSON-LD now carries the store's currency code, so what a
+  search engine reads matches the price the visitor sees.
+- **A Deal of the Day pick with no price yet says "Price on launch".** Picked in
+  Admin → Special Offers, a product such as the Face Mist used to print a price
+  of 0.00, and its Add to Cart threw `PRICE_TBA` in `buildCartItem` and added
+  nothing, with no word to the shopper. It now wears the storefront's "Price on
+  launch" chip, with no discount badge or savings line, and its button reads
+  "Coming soon" and is disabled: the same treatment the shared product card
+  gives that product in the wall below.
+- **A disabled Deal of the Day button looks disabled.** The feature's button
+  had no disabled style, so "Out of Stock" looked as pressable as "Add to Cart".
+  It now takes the shared button's disabled treatment, for "Coming soon" too.
+- **A held-back listing is never an automatic deal.** `getProductMaxDiscount`
+  now answers 0 for a product with no price to sell at, as `getProductMinPrice`
+  already did. A listing marked "Price on launch" while it still carried a
+  stored price below its compare-at could otherwise be ranked among the Offers
+  page's automatic deals.
+- **The admin's Deal of the Day picker labels unpriced products.** Their rows
+  read "Price on launch", as Admin → Products labels them, instead of a price
+  of 0.00.
+
+### Changed
+
+- **Tests.** `SpecialOffers.test.js` renders the page with the store switched to
+  US dollars and a product still carrying `currency: "INR"`, and reads the Deal
+  of the Day's three figures. A second test picks an unpriced product and checks
+  for the chip, the absence of any figure, and a disabled "Coming soon" that
+  leaves the cart untouched. `PdpChapters.test.js` pins `productJsonLd`'s
+  `priceCurrency` to the store's currency, whether passed in or current, and
+  `product.test.js` pins `getProductMaxDiscount` to 0 for a held-back listing.
+
 ## 1.5.0-lamikaa — 2026-12-07
 
 A slide in the home hero can now have a video behind it instead of — or as

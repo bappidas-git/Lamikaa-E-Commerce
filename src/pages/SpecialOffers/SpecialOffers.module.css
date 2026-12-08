@@ -611,12 +611,14 @@
   text-align: center;
 }
 
-.isOut .plate img {
+/* Out of stock, or no price yet: the two things a feature can withhold, dimmed
+   alike, as the shared card dims them in the wall. */
+.isUnavailable .plate img {
   opacity: 0.55;
   filter: grayscale(0.5);
 }
 
-.isOut:hover .plate img {
+.isUnavailable:hover .plate img {
   transform: none;
 }
 
@@ -715,6 +717,14 @@
   cursor: pointer;
   transition: background-color var(--sf-transition),
     border-color var(--sf-transition), color var(--sf-transition);
+}
+
+/* "Out of Stock" or "Coming soon". The label says why; this stops the button
+   looking like something to press. The `.sf-btn` primitive's own disabled
+   treatment, so it matches the shared card's button in the wall below. */
+.featureBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

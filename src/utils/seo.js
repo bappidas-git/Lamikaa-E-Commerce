@@ -1,7 +1,7 @@
 import { seoOrigin } from "../hooks/useSeo";
 import brand from "../config/brand";
 import { cld } from "./cloudinary";
-import { productPath } from "./helpers";
+import { getActiveCurrency, productPath } from "./helpers";
 import { isPriceKnown, productMedia, resolvePrice, stageSrc } from "./product";
 
 // =============================================================================
@@ -157,6 +157,11 @@ export const breadcrumbJsonLd = (items) => {
  * reads and the number a crawler is told cannot differ. Omitted, the product
  * record's own `rating`/`totalReviews` stand in.
  *
+ * SO IS THE CURRENCY. The page prints the price in the store's currency
+ * (Settings > General), so the Offer is priced in that same one. Never the
+ * record's own `currency`: every product carries a legacy "INR" there whatever
+ * the admin has chosen. Omitted, the store's current currency stands in.
+ *
  * @param {object} product            the product record
  * @param {object} [options]
  * @param {string} [options.url]      the PDP's URL or path; defaults to the
@@ -164,9 +169,13 @@ export const breadcrumbJsonLd = (items) => {
  * @param {string} [options.category] the category's display name
  * @param {number} [options.rating]      average rating shown on the page
  * @param {number} [options.ratingCount] number of ratings behind it
+ * @param {string} [options.currency]    the store's currency code
  * @returns {object|null} schema.org Product, or null when there is no product
  */
-export const productJsonLd = (product, { url, category, rating, ratingCount } = {}) => {
+export const productJsonLd = (
+  product,
+  { url, category, rating, ratingCount, currency } = {}
+) => {
   if (!product) return null;
 
   const origin = seoOrigin();
@@ -225,7 +234,7 @@ export const productJsonLd = (product, { url, category, rating, ratingCount } = 
     offers: isPriceKnown(product)
       ? compact({
           "@type": "Offer",
-          priceCurrency: crumbText(product.currency) || brand.currency,
+          priceCurrency: crumbText(currency) || getActiveCurrency().code,
           price: price.price,
           availability,
           url: pageUrl,

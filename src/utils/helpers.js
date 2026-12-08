@@ -148,9 +148,14 @@ export const getProductMinPrice = (product) => {
   };
 };
 
-// Get the maximum discount from product pricing
+// Get the maximum discount from product pricing.
+//
+// Zero for a product with no price to sell at, like getProductMinPrice above. A
+// listing held back with `priceTBA: true` can still carry its stored numbers,
+// and a discount computed from them would rank it among the offers page's
+// automatic deals although nobody can buy it.
 export const getProductMaxDiscount = (product) => {
-  if (!product) return 0;
+  if (!product || !isPriceKnown(product)) return 0;
   const price = parseFloat(product.price) || 0;
   const comparePrice = parseFloat(product.comparePrice) || 0;
   if (comparePrice > price && price > 0) {
