@@ -262,9 +262,18 @@ const AdminReviews = () => {
                               one — the same picture the storefront paints
                               beside their name — and their initial when it
                               does not. */}
+                          {/* The theme's fill/label PAIR, not a fill alone: on
+                              primary.light the initial kept MUI's default ink
+                              (the page ground) and read 3.3:1 in light mode. */}
                           <Avatar
                             src={review.avatar || undefined}
-                            sx={{ width: 32, height: 32, fontSize: "0.8rem", bgcolor: "primary.light" }}
+                            sx={{
+                              width: 32,
+                              height: 32,
+                              fontSize: "0.8rem",
+                              bgcolor: "primary.main",
+                              color: "primary.contrastText",
+                            }}
                           >
                             {review.userName?.[0]}
                           </Avatar>
