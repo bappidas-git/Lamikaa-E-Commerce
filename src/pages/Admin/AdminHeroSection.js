@@ -1974,7 +1974,10 @@ const SlideRow = ({
           : isProduct
           ? "primary.main"
           : "secondary.main",
-        opacity: slide.enabled ? 1 : 0.6,
+        // A hidden slide is marked by its grey rule, its "Hidden" chip, a
+        // faded thumbnail and a quieter name. The whole card used to fade,
+        // which took every word on it below a readable contrast: pictures may
+        // fade, words may not.
       }}
     >
       <CardContent sx={{ p: { xs: 1.5, sm: 2 }, "&:last-child": { pb: { xs: 1.5, sm: 2 } } }}>
@@ -2017,6 +2020,7 @@ const SlideRow = ({
                 justifyContent: "center",
                 bgcolor: "action.hover",
                 color: "text.disabled",
+                opacity: slide.enabled ? 1 : 0.6,
               }}
             >
               {thumbSrc ? (
@@ -2046,7 +2050,11 @@ const SlideRow = ({
                 icon={isProduct ? "mdi:package-variant" : "mdi:image-text"}
                 style={{ fontSize: 16, opacity: 0.7 }}
               />
-              <Typography variant="subtitle2" fontWeight={700}>
+              <Typography
+                variant="subtitle2"
+                fontWeight={700}
+                color={slide.enabled ? "text.primary" : "text.secondary"}
+              >
                 {label}
               </Typography>
             </Box>

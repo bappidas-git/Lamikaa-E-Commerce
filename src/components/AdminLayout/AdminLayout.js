@@ -1125,7 +1125,15 @@ const AdminLayout = () => {
           maxWidth: "100%",
           overflowX: "hidden",
           minHeight: "100vh",
+          // THE GROUND AND ITS INK, TOGETHER. <body> is painted in the
+          // storefront's espresso — by the base layer (src/index.css) and by
+          // the app-wide CssBaseline, which runs under the STOREFRONT theme —
+          // so any text here that names no colour of its own and is not inside
+          // a Paper (which sets one) inherited #1B1714. On the dark ground that
+          // is 1.1:1: every screen's page title was all but invisible. Light
+          // mode hid the bug only because its ink is the same espresso.
           bgcolor: "background.default",
+          color: "text.primary",
         }}
       >
         <Toolbar />

@@ -129,7 +129,10 @@ const AdminLogin = () => {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
+        // The ground states its ink too, as the shell's <main> does: <body>
+        // carries the storefront's espresso, which vanishes on the dark ground.
         bgcolor: "background.default",
+        color: "text.primary",
         p: 2,
       }}
     >

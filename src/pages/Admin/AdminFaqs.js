@@ -117,7 +117,12 @@ const FaqRow = ({
   return (
     <Card
       sx={{
-        opacity: faq.isActive ? 1 : 0.62,
+        // A hidden answer is marked by its grey rule, its switch and the word
+        // "Hidden" beside it, and its question steps down to the secondary
+        // ink. It is NOT faded: the whole-card opacity this used to carry took
+        // every word in the row down with it (as low as 3.7:1 on the dark
+        // ground and 2.9:1 on paper), and an answer that is off the storefront
+        // still has to be read here to be edited.
         borderLeft: "3px solid",
         borderLeftColor: faq.isActive ? "success.main" : "divider",
       }}
@@ -155,7 +160,12 @@ const FaqRow = ({
 
           {/* The question, a taste of the answer, and where it is read */}
           <Grid item xs md>
-            <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 0.25 }}>
+            <Typography
+              variant="subtitle2"
+              fontWeight={700}
+              color={faq.isActive ? "text.primary" : "text.secondary"}
+              sx={{ mb: 0.25 }}
+            >
               {label}
             </Typography>
             <Typography

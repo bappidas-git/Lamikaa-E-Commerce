@@ -198,7 +198,13 @@ export const ADMIN_PALETTES = {
     text: {
       primary: ESPRESSO,
       secondary: "#544C42",
-      disabled: "rgba(27, 23, 20, 0.55)",
+      // The storefront's own muted ink (`--sf-color-text-muted`), as the dark
+      // value above is. The admin reads this as its quiet READING colour, not
+      // only for disabled controls — the drawer's section labels, timestamps,
+      // "Always", the "—" of an empty cell — and at the 0.55 it used to be,
+      // those measured 3.8:1 on the ground and 3.9:1 on paper. 0.68 is 5.8:1
+      // and 6.1:1.
+      disabled: "rgba(27, 23, 20, 0.68)",
     },
     action: {
       hover: "rgba(27, 23, 20, 0.045)",
