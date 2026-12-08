@@ -272,6 +272,34 @@
   border-radius: var(--sf-radius-sm);
 }
 
+/* Each piece opens its own product page. The link is only the plate's box —
+   the plate keeps its frame and its radius — and it shows it can be followed
+   the way the rest of this card does: the frame warms to the strong hairline
+   under the pointer (as the Copy button's does), and focus draws the page's
+   ring around it. The transparent outline is what forced-colours mode paints
+   in place of the ring, which that mode drops. */
+.plateLink,
+.lineThumbLink {
+  display: block;
+  flex: none;
+  border-radius: var(--sf-radius-sm);
+}
+
+.plateLink .plate,
+.lineThumbLink .lineThumb {
+  transition: border-color var(--sf-transition);
+}
+
+.plateLink:hover .plate,
+.lineThumbLink:hover .lineThumb {
+  border-color: var(--sf-color-border-strong);
+}
+
+.plateLink:focus-visible {
+  outline: 2px solid transparent;
+  box-shadow: var(--sf-shadow-focus);
+}
+
 .plateMore {
   font-size: var(--sf-text-xs);
   color: var(--sf-color-text-muted);
@@ -631,6 +659,26 @@
   line-height: var(--sf-leading-normal);
   color: var(--sf-color-text);
   overflow-wrap: anywhere;
+}
+
+/* The line's name, opening its product — the cart's line names turn gold the
+   same way. Its picture's link is kept out of the tab order, so this is the
+   one stop a keyboard makes on the line. */
+.lineNameLink {
+  color: inherit;
+  text-decoration: none;
+  transition: color var(--sf-transition);
+}
+
+.lineNameLink:hover,
+.lineNameLink:focus-visible {
+  color: var(--sf-color-gold);
+}
+
+.lineNameLink:focus-visible {
+  outline: 2px solid transparent;
+  border-radius: var(--sf-radius-sm);
+  box-shadow: var(--sf-shadow-focus);
 }
 
 .lineVariant,
