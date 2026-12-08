@@ -47,7 +47,7 @@ import styles from "./FrequentlyBoughtTogether.module.css";
 //   anchor       object  the product being viewed (always listed first)
 //   companions   array   real companion products (selectable)
 //   onAddToCart  fn      (cartItem) => void — called once per selected item
-//   currency     string
+//   currency     string  ISO code (defaults to the store's own currency)
 //   title        string  the heading; `null` where the caller's own section
 //                        heading already carries it (the PDP chapter does)
 //   note         string  the line under it

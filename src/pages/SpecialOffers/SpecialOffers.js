@@ -501,22 +501,22 @@ const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }
           {product.name}
         </Link>
 
+        {/* In the store's currency (Admin → Settings → General), like every
+            other price on the page. Never `product.currency`: every product
+            record carries a legacy "INR" there whatever the admin has chosen,
+            and passing it pinned these figures to ₹ after a currency change. */}
         <div className={styles.priceRow}>
-          <span className={styles.price}>{formatCurrency(sellingPrice, product.currency)}</span>
+          <span className={styles.price}>{formatCurrency(sellingPrice)}</span>
           {discount > 0 && (
             <>
-              <span className={styles.compare}>
-                {formatCurrency(originalPrice, product.currency)}
-              </span>
+              <span className={styles.compare}>{formatCurrency(originalPrice)}</span>
               <span className={styles.percentOff}>{discount}% off</span>
             </>
           )}
         </div>
 
         {/* Printed only where comparePrice genuinely exceeds the price paid. */}
-        {saving > 0 && (
-          <p className={styles.savings}>You save {formatCurrency(saving, product.currency)}</p>
-        )}
+        {saving > 0 && <p className={styles.savings}>You save {formatCurrency(saving)}</p>}
       </div>
 
       {/* Outside the body, so the growing body pushes it to the foot of the

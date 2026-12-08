@@ -1,5 +1,38 @@
 # Release notes
 
+## 1.5.1-lamikaa — 2026-12-08
+
+A currency picked in Admin → Settings → General reached every price on the site
+except three: the Deal of the Day on the Offers page, the total under "Complete
+the ritual" on a product page, and the currency a product page tells search
+engines. All three read the product record's own `currency` field instead of
+the store's, and every product carries `"INR"` there: the seed, the admin's
+product form and the Laravel API all default it, and no screen changes it. All
+three now follow the store's setting.
+
+### Fixed
+
+- **The Deal of the Day prints in the store's currency.** Its price, the
+  struck-through original and the "You save" line were formatted with
+  `product.currency`, so they stayed in ₹ after the store switched currency
+  while the product cards below them on the same page repainted. Switching the
+  admin to Euro now shows €390.00 in both places, on a fresh load and in an
+  Offers tab that was already open.
+- **The "Complete the ritual" total on a product page matches its rows.** The
+  rows already followed the store's currency; the total was handed
+  `product.currency` and stayed in rupees, so a store set to US dollars showed
+  $390.00 and $600.00 over a total of ₹990.00.
+- **The product page's structured data names the store's currency.** The
+  `Offer` in the page's JSON-LD now carries the store's currency code, so what a
+  search engine reads matches the price the visitor sees.
+
+### Changed
+
+- **Tests.** `SpecialOffers.test.js` renders the page with the store switched to
+  US dollars and a product still carrying `currency: "INR"`, and reads the Deal
+  of the Day's three figures. `PdpChapters.test.js` pins `productJsonLd`'s
+  `priceCurrency` to the store's currency, whether passed in or current.
+
 ## 1.5.0-lamikaa — 2026-12-07
 
 A slide in the home hero can now have a video behind it instead of — or as

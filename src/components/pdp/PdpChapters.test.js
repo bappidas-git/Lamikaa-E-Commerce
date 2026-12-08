@@ -17,6 +17,7 @@ import { isHeroIngredient, orderedIngredients } from "./IngredientChapter";
 import { ritualsWithProduct, stepOrderLabel } from "./HowToUse";
 import { farmerStoryLines } from "./FarmerStory";
 import { breadcrumbJsonLd, productJsonLd } from "../../utils/seo";
+import { setActiveCurrency } from "../../utils/helpers";
 
 describe("packBadgesToShow", () => {
   it("quotes the roundels the carton actually prints", () => {
@@ -229,6 +230,22 @@ describe("productJsonLd", () => {
     expect(
       productJsonLd(priced, { rating: 4.666666667, ratingCount: 3 }).aggregateRating
     ).toEqual({ "@type": "AggregateRating", ratingValue: 4.7, reviewCount: 3 });
+  });
+
+  // Every product record carries a legacy `currency: "INR"`. After the admin
+  // picks another currency the page prints the price in that one, and the
+  // Offer has to say the same.
+  describe("prices the offer in the store's currency, not the record's", () => {
+    afterEach(() => setActiveCurrency("INR", "₹"));
+
+    it("uses the currency the page passes in", () => {
+      expect(productJsonLd(priced, { currency: "USD" }).offers.priceCurrency).toBe("USD");
+    });
+
+    it("falls back to the store's current currency when none is passed", () => {
+      setActiveCurrency("EUR", "€");
+      expect(productJsonLd(priced).offers.priceCurrency).toBe("EUR");
+    });
   });
 
   it("leads the image list with the stage image", () => {
