@@ -60,15 +60,22 @@
  * MASTHEAD — the wordmark, the promise, one line of why
  * ========================================================================== */
 
+/* NO NEGATIVE TOP MARGIN HERE. This block is the first thing inside Modal's
+   body, and that body is a scroll container (`overflow-y: auto`) with no top
+   padding. A scroll container clips everything above its top edge, and you
+   can't scroll back up to reach it. A `-8px` once pulled the wordmark "tight
+   under the close button". In practice it cut the top 8px off the lockup
+   plate: its whole top padding and the top of its rounded corners. The plate
+   showed a flat top over a rounded bottom, with the wordmark jammed against
+   the cut. A transform or a relative offset gets clipped the same way, so the
+   masthead starts at the body's top edge. Modal's own header padding is the
+   gap under the close button. */
 .header {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sf-space-2);
   text-align: center;
-  /* Modal's header row above holds only the close button, so the wordmark
-     starts tight under it. */
-  margin-top: calc(var(--sf-space-2) * -1);
   margin-bottom: var(--sf-space-6);
 }
 
