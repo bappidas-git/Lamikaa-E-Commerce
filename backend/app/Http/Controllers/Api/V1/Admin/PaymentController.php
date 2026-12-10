@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Exceptions\BusinessRuleException;
+use App\Http\Middleware\EnsureAdminCan;
 use App\Http\Resources\PaymentResource;
 use App\Models\Payment;
 use App\Services\RefundService;
@@ -17,10 +19,18 @@ class PaymentController extends AdminController
     /** GET /admin/payments?orderId= */
     public function index(Request $request): JsonResponse
     {
+        $orderId = $request->query('orderId');
+        $forOrder = $orderId !== null && $orderId !== '';
+
+        // Admin_Users_API_Guideline.md §8.3 — the Orders screen reads one order's payments
+        // (?orderId=); the full list is the Payments screen.
+        if (! $request->user()->hasAnyModule($forOrder ? ['payments', 'orders'] : ['payments'])) {
+            throw new BusinessRuleException(EnsureAdminCan::MESSAGE, 403);
+        }
+
         $query = Payment::query()->orderByDesc('created_at')->orderByDesc('id');
 
-        $orderId = $request->query('orderId');
-        if ($orderId !== null && $orderId !== '') {
+        if ($forOrder) {
             $query->where('order_id', (int) $orderId);
         }
 

@@ -16,7 +16,7 @@ class Admin extends Authenticatable
     protected $table = 'admins';
 
     protected $fillable = [
-        'email', 'password', 'first_name', 'last_name', 'role', 'is_active', 'last_login_at',
+        'email', 'password', 'first_name', 'last_name', 'phone', 'role', 'is_active', 'last_login_at',
     ];
 
     protected $hidden = ['password'];
@@ -24,6 +24,7 @@ class Admin extends Authenticatable
     protected $attributes = [
         'first_name' => '',
         'last_name' => '',
+        'phone' => '',
         'role' => 'super_admin',
         'is_active' => true,
     ];
@@ -43,5 +44,26 @@ class Admin extends Authenticatable
         $name = trim($this->first_name.' '.$this->last_name);
 
         return $name !== '' ? $name : (string) $this->email;
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === config('admin_roles.super_admin');
+    }
+
+    /** Module keys this admin's role includes. An unknown role gets the dashboard only. */
+    public function modules(): array
+    {
+        return config('admin_roles.roles.'.$this->role, ['dashboard']);
+    }
+
+    public function hasModule(string $module): bool
+    {
+        return in_array($module, $this->modules(), true);
+    }
+
+    public function hasAnyModule(array $modules): bool
+    {
+        return count(array_intersect($modules, $this->modules())) > 0;
     }
 }

@@ -155,8 +155,16 @@ Prefix all paths with `https://core.lamikanaturals.com/api/v1`.
 | 128 | DELETE | `/admin/leads/{id}` | A | `true` | 05 §10 |
 | 129 | POST | `/admin/shipping/shiprocket/order` | A | 501 for now | 05 §11 |
 | 130 | GET | `/admin/shipping/shiprocket/track/{trackingNumber}` | A | 501 for now | 05 §11 |
+| 131 | GET | `/admin/auth/me` | A | `Admin` | Admin Users §6.1 |
+| 132 | PUT | `/admin/auth/password` | A | `true` · 422 | Admin Users §6.2 |
+| 133 | GET | `/admin/admin-users` | A (Super Admin) | `Admin[]` by id · 403 | Admin Users §6.3 |
+| 134 | POST | `/admin/admin-users` | A (Super Admin) | `Admin` (`201`) · 422 | Admin Users §6.4 |
+| 135 | PATCH | `/admin/admin-users/{id}` | A (Super Admin) | `Admin` · 404/422 | Admin Users §6.5 |
+| 136 | PUT | `/admin/admin-users/{id}/password` | A (Super Admin) | `true` · 404 | Admin Users §6.6 |
+| 137 | DELETE | `/admin/admin-users/{id}` | A (Super Admin) | `true` · 404/422 | Admin Users §6.7 |
 
-**130 routes.**
+**137 routes.** "Admin Users" = [`Admin_Users_API_Guideline.md`](../Admin_Users_API_Guideline.md), which
+also limits each admin route to the roles of its §8.
 
 ## Method semantics at a glance
 

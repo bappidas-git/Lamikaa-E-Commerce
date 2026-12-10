@@ -2,6 +2,7 @@
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Middleware\EnsureAccountIsActive;
+use App\Http\Middleware\EnsureAdminCan;
 use App\Http\Middleware\ForceJson;
 use App\Http\Middleware\NoStoreCache;
 use App\Support\ApiResponse;
@@ -36,7 +37,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [ForceJson::class]);
         $middleware->append(NoStoreCache::class);
 
-        $middleware->alias(['active' => EnsureAccountIsActive::class]);
+        $middleware->alias([
+            'active' => EnsureAccountIsActive::class,
+            'admin.can' => EnsureAdminCan::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Every error is the JSON envelope (doc 01 §3, doc 02 §5).

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Exceptions\BusinessRuleException;
 use App\Http\Controllers\Api\V1\Storefront\SettingsController as PublicSettings;
+use App\Http\Middleware\EnsureAdminCan;
 use App\Services\SiteDocuments;
 use App\Services\StoreSettings;
 use App\Support\ApiResponse;
@@ -33,6 +34,12 @@ class SettingsController extends AdminController
     {
         if (! in_array($section, SiteDocuments::SETTINGS_SECTIONS, true)) {
             abort(404);
+        }
+
+        // Admin_Users_API_Guideline.md §8.6 — the Shipping screen saves the `shipping` section.
+        $modules = $section === 'shipping' ? ['settings', 'shipping'] : ['settings'];
+        if (! $request->user()->hasAnyModule($modules)) {
+            throw new BusinessRuleException(EnsureAdminCan::MESSAGE, 403);
         }
 
         $body = SiteDocuments::decodeObject($request->getContent());
