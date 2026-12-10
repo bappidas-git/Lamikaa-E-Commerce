@@ -28,7 +28,7 @@ import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { formatCurrency, getProductMinPrice, getProductMaxDiscount } from "../../utils/helpers";
 import { normalizeDealsConfig } from "../../utils/dealsConfig";
-import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 
 // =============================================================================
 // Admin → Special Offers
@@ -111,7 +111,7 @@ const SelectionManager = ({
       <>
         {data.image ? (
           <Avatar alt="" variant="rounded" sx={{ width: 40, height: 40 }}>
-            <CloudinaryImage fill src={data.image} alt="" widths={[80, 120]} sizes="40px" />
+            <AdminThumb src={data.image} size={40} fallback={<Icon icon={data.icon || "mdi:tag"} />} />
           </Avatar>
         ) : (
           <Avatar variant="rounded" sx={{ width: 40, height: 40, bgcolor: "action.selected", color: "primary.main" }}>

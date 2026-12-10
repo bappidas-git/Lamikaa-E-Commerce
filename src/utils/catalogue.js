@@ -80,7 +80,7 @@ const trimmed = (value) => (typeof value === "string" ? value.trim() : "");
  * `image` is the card/tile field and wins. `heroImage` is the category page's
  * wide banner and stands in when only it was filled: an admin who uploaded one
  * picture for a category meant it to be that category's picture, and a banner
- * letterboxed into a 40px plate is a far better answer than the cover of
+ * shown whole in a 40px plate is a far better answer than the cover of
  * whichever product happens to sort first. Nothing is invented here — a
  * category with neither field set returns "" and the caller falls back.
  */

@@ -14,7 +14,7 @@ import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import brand from "../../config/brand";
 import { normalizeProduct, syncProductMedia, validateMedia } from "../../utils/product";
-import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 import ProductFormSections from "./components/ProductFormSections";
 
 // Every key a LAMIKAA product carries (PRODUCTS.md §6). A new product starts
@@ -585,11 +585,11 @@ const AdminProducts = () => {
                           {/* Framed by the storefront's own rule, so the table shows
                               the cover the way every card will. */}
                           <Avatar alt="" variant="rounded" sx={{ width: 48, height: 48, bgcolor: "action.hover" }}>
-                            {p.images?.[0] ? (
-                              <CloudinaryImage fill src={p.images[0]} alt="" widths={[96, 144]} sizes="48px" />
-                            ) : (
-                              <Icon icon="mdi:package-variant" style={{ fontSize: 22 }} />
-                            )}
+                            <AdminThumb
+                              src={p.images?.[0]}
+                              size={48}
+                              fallback={<Icon icon="mdi:package-variant" style={{ fontSize: 22 }} />}
+                            />
                           </Avatar>
                           <Box>
                             <Typography variant="body2" fontWeight={500}>{p.name}</Typography>

@@ -128,7 +128,16 @@ const alignOf = (value) => {
  *     the frame, so its outer edge never fades either (the frame clips it);
  *   * its background is the picture at `pictureWidth x scale`, anchored to the
  *     band's outer side, where `scale = span / EDGE` — which maps exactly the
- *     outermost EDGE px of the rendered picture onto the band's full span.
+ *     outermost EDGE px of the rendered picture onto the band's full span;
+ *   * that background is two layers of the same picture. The top one is the
+ *     picture at its rendered height, level with it row for row, so every row
+ *     of the edge carries on from exactly where it ends: a poster whose edge
+ *     turns from cream to amber near its top turns at the same height in the
+ *     band. The one beneath is stretched over the band's whole height, so the
+ *     strips past the frame (which only the blur ever samples) hold the edge's
+ *     own colours rather than nothing. One stretched layer alone would put the
+ *     band's rows up to `bleed` px out of step with the picture's at the
+ *     frame's top and foot — a visible seam wherever the edge changes there.
  *
  * WHERE THE PICTURE SITS is `align`, along the axis with room to spare: 0 at
  * the start (left / top), 0.5 centred (the default, two equal bands), 1 at the
@@ -172,14 +181,16 @@ export const extensionBands = ({ frameWidth, frameHeight, pictureRatio, align = 
     const side = (band, edge) => {
       if (band < MIN_BAND) return null;
       const span = band + tuck + bleed;
-      const scale = span / EDGE;
+      const stretched = px(pictureWidth * (span / EDGE));
       return {
         top: px(-bleed),
         [edge]: px(-bleed),
         width: px(span),
         height: px(height),
-        backgroundSize: `${px(pictureWidth * scale)}px ${px(height)}px`,
-        backgroundPosition: `${edge} center`,
+        // Level with the picture (the band starts `bleed` above the frame),
+        // then the full-height fill beneath it.
+        backgroundSize: `${stretched}px ${px(fh)}px, ${stretched}px ${px(height)}px`,
+        backgroundPosition: `${edge} ${px(bleed)}px, ${edge} center`,
       };
     };
     return { axis: "x", blur, a: side(before, "left"), b: side(room - before, "right") };
@@ -194,14 +205,16 @@ export const extensionBands = ({ frameWidth, frameHeight, pictureRatio, align = 
   const side = (band, edge) => {
     if (band < MIN_BAND) return null;
     const span = band + tuck + bleed;
-    const scale = span / EDGE;
+    const stretched = px(pictureHeight * (span / EDGE));
     return {
       left: px(-bleed),
       [edge]: px(-bleed),
       width: px(width),
       height: px(span),
-      backgroundSize: `${px(width)}px ${px(pictureHeight * scale)}px`,
-      backgroundPosition: `center ${edge}`,
+      // Level with the picture (the band starts `bleed` left of the frame),
+      // then the full-width fill beneath it.
+      backgroundSize: `${px(fw)}px ${stretched}px, ${px(width)}px ${stretched}px`,
+      backgroundPosition: `${px(bleed)}px ${edge}, center ${edge}`,
     };
   };
   return { axis: "y", blur, a: side(before, "top"), b: side(room - before, "bottom") };
@@ -341,7 +354,9 @@ const CROP_MATCH = 0.02;
  *   * delivered at the crop it was asked for → it fills;
  *   * delivered whole (not a Cloudinary upload, a frame not yet measured, or an
  *     original the crop was refused for) → it fills when the rule above allows
- *     a crop of it, and is shown whole with its edges continued when not.
+ *     a crop of it, and is shown whole with its edges continued when not. The
+ *     rule is applied to the shape the server applied it to (the crop asked
+ *     for, else the frame's standard shape), so the two never disagree.
  *
  * @param {object} input
  * @param {number} input.naturalWidth   the delivered picture's width
@@ -370,12 +385,31 @@ export const focusLayout = ({
   if (!whole || !pictureRatio || !frameRatio) return fill;
   const asked = parseRatio(crop);
   if (asked && Math.abs(pictureRatio / asked - 1) <= CROP_MATCH) return fill;
-  if (canCrop(pictureRatio, frameRatio)) return fill;
+  // Judged by the shape the server judged it by: the crop it was asked for, or
+  // the frame's standard shape where nobody asked (a link to another host).
+  // Judged by the measured frame instead, a picture the server refused to crop
+  // for a 2:1 band could still be cut through its middle for a 1.9:1 one.
+  const judged = asked || parseRatio(snapRatio(frameRatio)) || frameRatio;
+  if (canCrop(pictureRatio, judged)) return fill;
   return wholePicture({ frameWidth, frameHeight, pictureRatio, frameRatio, align, extend });
 };
 
-/** The shapes a photograph is cropped to at the server, wide to tall. */
+/**
+ * The shapes a photograph is cropped to at the server, wide to tall. A frame
+ * past either end would be cropped to that end by the server and then again,
+ * through the middle, by the browser. The opening bands stop growing at 325px
+ * tall, so they are 5.9:1 on a 1920px screen and 7.9:1 at 2560px; a 4:1 crop
+ * lost another 32% and 49% of its height there. A phone's full-height section
+ * (about 1:3) lost another 40% of a 9:16 crop. No step is wider than 4:3, so a
+ * frame between two entries trims at most about 13% of its crop; the tall end
+ * mirrors the wide one.
+ */
 export const FOCUS_RATIOS = [
+  [12, 1],
+  [10, 1],
+  [8, 1],
+  [6, 1],
+  [5, 1],
   [4, 1],
   [3, 1],
   [5, 2],
@@ -390,6 +424,15 @@ export const FOCUS_RATIOS = [
   [3, 4],
   [2, 3],
   [9, 16],
+  [1, 2],
+  [2, 5],
+  [1, 3],
+  [1, 4],
+  [1, 5],
+  [1, 6],
+  [1, 8],
+  [1, 10],
+  [1, 12],
 ];
 
 /**

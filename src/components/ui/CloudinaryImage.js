@@ -58,8 +58,8 @@ import styles from "./CloudinaryImage.module.css";
 // custom property `--sf-picture-align`: 0 at the start (left / top), 0.5 centred
 // (the default), 1 at the end. A band whose panel rises into its lower-left
 // corner sets 1 at the widths where the panel overlaps, and the picture moves
-// clear of it. It is read each time the frame is measured, so a media query can
-// change it.
+// clear of it. It is read each time the frame is measured and whenever the
+// window resizes, so a media query can change it.
 //
 // `fit="cover"` and `fit="contain"` are still here for the rest: a full-bleed
 // backdrop with a merchant-chosen focal point, the admin's media manager. Those,
@@ -111,7 +111,11 @@ const paintBand = (node, box, blur, url) => {
     style[prop] = cssLength(value);
   });
   // A delivery URL never holds a quote, but an admin-typed one could.
-  style.backgroundImage = `url("${String(url).replace(/["\\\n]/g, encodeURIComponent)}")`;
+  const image = `url("${String(url).replace(/["\\\n]/g, encodeURIComponent)}")`;
+  // The same picture once per background layer the band is laid out with (see
+  // extensionBands: one level with the picture, one filling past the frame).
+  const layers = String(box.backgroundSize || "").split(",").length;
+  style.backgroundImage = Array.from({ length: layers }, () => image).join(", ");
   style.filter = `blur(${blur}px)`;
 };
 
@@ -130,7 +134,7 @@ const assignRef = (ref, node) => {
 
 const CloudinaryImage = forwardRef(function CloudinaryImage(
   {
-    src,
+    src: link,
     alt = "",
     widths = SRCSET_WIDTHS,
     sizes = "100vw",
@@ -156,6 +160,11 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
   },
   ref
 ) {
+  // The link as an admin typed it, less any stray spaces. A field holding only
+  // spaces is no picture at all, and gets the placeholder like an empty one; a
+  // photograph would otherwise ask for no file, and wait for a load or an error
+  // that never comes, invisible.
+  const src = typeof link === "string" ? link.trim() : link;
   const smart = fit === "smart";
   const focus = fit === "focus";
   // Both are framed in the browser, once the picture's shape is known: the
@@ -202,28 +211,45 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     [ref, photoRef]
   );
 
+  // The picture last measured on screen: its size and the file it came from.
+  const shownRef = useRef(null);
+  // Where that picture was placed (`--sf-picture-align` when it was framed).
+  const alignRef = useRef(0.5);
+
   // Measure the two shapes and apply the answer — imperatively, so it lands in
   // the same frame the picture first paints in rather than one render later.
   const reframe = useCallback(() => {
     if (!framed) return;
     const wrap = wrapRef.current;
     const img = imgRef.current;
-    if (!wrap || !img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+    if (!wrap || !img) return;
+    let shown = null;
+    if (img.complete && img.naturalWidth && img.naturalHeight) {
+      shown = { width: img.naturalWidth, height: img.naturalHeight, url: img.currentSrc || img.src };
+      shownRef.current = shown;
+    } else if (!img.complete && wrap.hasAttribute("data-fit")) {
+      // A new file is on its way (a new crop for a resized frame) and the
+      // browser keeps painting the last one meanwhile, though it reports no
+      // size for it. Keep framing that one, or its bands stay where the frame
+      // was until the new file lands.
+      shown = shownRef.current;
+    }
+    if (!shown) return;
     const measured = {
-      naturalWidth: img.naturalWidth,
-      naturalHeight: img.naturalHeight,
+      naturalWidth: shown.width,
+      naturalHeight: shown.height,
       frameWidth: wrap.clientWidth,
       frameHeight: wrap.clientHeight,
       align: readAlign(wrap),
     };
+    alignRef.current = measured.align;
     const { fit: chosen, bands, position } = focus
       ? focusLayout({ ...measured, crop: cropRef.current || "", whole })
       : frameLayout({ ...measured, tolerance });
     wrap.setAttribute("data-fit", chosen);
     img.style.objectPosition = position || "";
-    const url = img.currentSrc || img.src;
-    paintBand(bandARef.current, bands?.a, bands?.blur, url);
-    paintBand(bandBRef.current, bands?.b, bands?.blur, url);
+    paintBand(bandARef.current, bands?.a, bands?.blur, shown.url);
+    paintBand(bandBRef.current, bands?.b, bands?.blur, shown.url);
     if (bands) wrap.setAttribute("data-extend", bands.axis);
     else wrap.removeAttribute("data-extend");
   }, [framed, focus, tolerance, whole]);
@@ -237,8 +263,36 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     return observeFrame(wrapRef.current, reframe);
   }, [framed, reframe]);
 
+  // `--sf-picture-align` can change with the window while the frame keeps its
+  // size (the opening bands centre a whole picture on a short window, a width
+  // the band does not change at), which the size observer never sees. Only a
+  // whole picture is placed by it, so only a whole picture is checked.
+  useEffect(() => {
+    if (!framed || typeof window === "undefined") return undefined;
+    const replace = () => {
+      const wrap = wrapRef.current;
+      if (wrap?.getAttribute("data-fit") === "contain" && readAlign(wrap) !== alignRef.current) {
+        reframe();
+      }
+    };
+    window.addEventListener("resize", replace);
+    return () => window.removeEventListener("resize", replace);
+  }, [framed, reframe]);
+
   const handleLoad = (event) => {
     reframe();
+    const wrap = wrapRef.current;
+    const img = imgRef.current;
+    if (framed && wrap && img && !(img.naturalWidth && img.naturalHeight)) {
+      // Loaded, but with no size of its own (an SVG drawn only to a viewBox,
+      // which some browsers report as 0x0): there is no shape to frame, so it
+      // is shown contained, with no bands, rather than held invisible.
+      wrap.setAttribute("data-fit", "contain");
+      wrap.removeAttribute("data-extend");
+      img.style.objectPosition = "";
+      paintBand(bandARef.current, null);
+      paintBand(bandBRef.current, null);
+    }
     if (focus) photo.onLoad();
     onLoad?.(event);
   };

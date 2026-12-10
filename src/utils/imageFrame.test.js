@@ -138,8 +138,10 @@ describe("extensionBands", () => {
     expect(bands.axis).toBe("x");
     expect(bands.a.left).toBeLessThan(0);
     expect(bands.b.right).toBeLessThan(0);
-    expect(bands.a.backgroundPosition).toBe("left center");
-    expect(bands.b.backgroundPosition).toBe("right center");
+    // Anchored to the band's outer side: the level layer, then the fill.
+    const bleed = -bands.a.top;
+    expect(bands.a.backgroundPosition).toBe(`left ${bleed}px, left center`);
+    expect(bands.b.backgroundPosition).toBe(`right ${bleed}px, right center`);
   });
 
   it("puts bands ABOVE and BELOW a picture wider than its frame", () => {
@@ -147,8 +149,9 @@ describe("extensionBands", () => {
     expect(bands.axis).toBe("y");
     expect(bands.a.top).toBeLessThan(0);
     expect(bands.b.bottom).toBeLessThan(0);
-    expect(bands.a.backgroundPosition).toBe("center top");
-    expect(bands.b.backgroundPosition).toBe("center bottom");
+    const bleed = -bands.a.left;
+    expect(bands.a.backgroundPosition).toBe(`${bleed}px top, center top`);
+    expect(bands.b.backgroundPosition).toBe(`${bleed}px bottom, center bottom`);
   });
 
   it("covers the whole band, tucks under the picture and runs past the frame", () => {
@@ -177,6 +180,34 @@ describe("extensionBands", () => {
     // background width / picture width = the stretch; EDGE px * stretch = span.
     const stretch = bgWidth / pictureWidth;
     expect(EDGE * stretch).toBeCloseTo(bands.a.width, 0);
+  });
+
+  it("keeps the band level with the picture, row for row", () => {
+    const layers = (band) => {
+      const sizes = band.backgroundSize.split(", ").map((s) => s.split(" ").map(parseFloat));
+      const positions = band.backgroundPosition.split(", ");
+      return { sizes, positions };
+    };
+
+    // A 3:4 cover in a 400px square: bands left and right. The top layer is
+    // the picture at its rendered height, starting where the frame starts (the
+    // band itself starts `bleed` above it), so each row of the band continues
+    // the same row of the picture. The layer beneath fills the band's whole
+    // height; both stretch the same EDGE px across it.
+    const x = extensionBands({ frameWidth: 400, frameHeight: 400, pictureRatio: COVER }).a;
+    const { sizes: sx, positions: px } = layers(x);
+    expect(sx[0][1]).toBe(400);
+    expect(parseFloat(px[0].split(" ")[1]) + x.top).toBe(0);
+    expect(sx[1][1]).toBe(x.height);
+    expect(sx[1][0]).toBe(sx[0][0]);
+
+    // A square in a 400x500 frame: bands above and below, column for column.
+    const y = extensionBands({ frameWidth: 400, frameHeight: 500, pictureRatio: SQUARE }).a;
+    const { sizes: sy, positions: py } = layers(y);
+    expect(sy[0][0]).toBe(400);
+    expect(parseFloat(py[0]) + y.left).toBe(0);
+    expect(sy[1][0]).toBe(y.width);
+    expect(sy[1][1]).toBe(sy[0][1]);
   });
 
   it("softens in proportion to the frame, within bounds", () => {
@@ -390,6 +421,17 @@ describe("focusLayout", () => {
     ).toBe("cover");
   });
 
+  it("never cuts through the middle a picture the server refused to crop", () => {
+    // A 760x400 frame (1.9:1) asks for a 2:1 crop, allowed from sources of 0.9.
+    // An 870x1000 source (0.87) is refused and arrives whole. Judged by the
+    // measured 1.9 it could have been cropped (from 0.855): 54% cut away.
+    const frame = { frameWidth: 760, frameHeight: 400, naturalWidth: 870, naturalHeight: 1000 };
+    expect(cropRange(2).min).toBeCloseTo(0.9);
+    expect(focusLayout({ ...frame, crop: "2:1" }).fit).toBe("contain");
+    // A link to another host is judged by the same standard shape.
+    expect(focusLayout(frame).fit).toBe("contain");
+  });
+
   it("always fills a backdrop", () => {
     expect(
       focusLayout({ ...band, naturalWidth: 360, naturalHeight: 360, crop: "4:1", whole: false })
@@ -412,7 +454,41 @@ describe("snapRatio", () => {
     expect(snapRatio(1)).toBe("1:1");
     expect(snapRatio(3.75)).toBe("4:1");
     expect(snapRatio(2.05)).toBe("2:1");
-    expect(snapRatio(0.5)).toBe("9:16");
+    expect(snapRatio(0.56)).toBe("9:16");
+    expect(snapRatio(0.5)).toBe("1:2");
+  });
+
+  it("keeps up with the opening bands, which stop growing at 325px tall", () => {
+    // 1440, 1680, 1920 and 2560px screens. Past 4:1 they used to snap to 4:1
+    // and lose another 32% (1920) or 49% (2560) through the middle.
+    expect(snapRatio(1440 / 325)).toBe("4:1");
+    expect(snapRatio(1680 / 325)).toBe("5:1");
+    expect(snapRatio(1920 / 325)).toBe("6:1");
+    expect(snapRatio(2560 / 325)).toBe("8:1");
+    expect(snapRatio(3440 / 325)).toBe("10:1");
+    expect(snapRatio(30)).toBe("12:1");
+  });
+
+  it("goes as tall as it goes wide", () => {
+    // The home page's closing section on a 390px phone: 390x1151. It used to
+    // snap to 9:16 and lose another 40% through the middle in the browser.
+    expect(snapRatio(390 / 1151)).toBe("1:3");
+    expect(snapRatio(0.4)).toBe("2:5");
+    expect(snapRatio(0.2)).toBe("1:5");
+    expect(snapRatio(1 / 3.75)).toBe("1:4");
+    expect(snapRatio(325 / 1920)).toBe("1:6");
+    expect(snapRatio(1 / 30)).toBe("1:12");
+  });
+
+  it("asks for a crop the frame then shows with little more cut", () => {
+    // Every frame from 1:12 to 12:1, in 1% steps: the browser's own cover of
+    // the delivered crop trims at most ~13% more (midway across a 4:3 step,
+    // such as 3:1 to 4:1 or 6:1 to 8:1, the widest steps in the list).
+    for (let r = 1 / 12; r <= 12; r *= 1.01) {
+      const crop = parseRatio(snapRatio(r));
+      const extra = 1 - Math.min(crop / r, r / crop);
+      expect(extra).toBeLessThan(0.14);
+    }
   });
 
   it("is \"\" for a frame with no shape yet", () => {

@@ -9,7 +9,8 @@ import styles from "./CategoryCard.module.css";
 // CategoryCard — one way into the range
 // =============================================================================
 //
-// A glass card carrying a 1:1 plate with the category's own picture on it, the
+// A glass card carrying a 4:5 plate (the product frame, `--sf-product-ratio`)
+// with the category's own picture on it, the
 // category's display name in Fraunces, its one-line description and a count
 // chip. Nothing on it is written here: the name, the description and the
 // picture all come from the catalogue the admin edits, and the count is counted
@@ -21,7 +22,7 @@ import styles from "./CategoryCard.module.css";
 // anchor wraps everything and carries the full name ("Face Care, 6 products");
 // the plate image is therefore decorative and takes `alt=""`.
 //
-// WHICH PICTURE. `categoryThumbSrc()` takes the category's own "Card image"
+// WHICH PICTURE. `categoryPictureUrl()` takes the category's own "Card image"
 // from the admin first and only borrows `product`'s cover when the category has
 // none — the same rule the mega panel and the mobile drawer apply, so a picture
 // set in Categories > Edit is the picture on every surface at every width.

@@ -9,7 +9,7 @@ import { Icon } from "@iconify/react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import apiService from "../../services/api";
-import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import { useAdmin } from "../../context/AdminContext";
 import { can, canAccessPath, getRoleLabel, isSuperAdmin } from "../../utils/adminRoles";
@@ -360,11 +360,7 @@ const AdminDashboard = () => {
                 lowStockProducts.map((p, i) => (
                   <Box key={p.id} sx={{ display: "flex", alignItems: "center", gap: 2, p: 1.5, borderBottom: i < lowStockProducts.length - 1 ? "1px solid" : "none", borderColor: "divider" }}>
                     <Avatar alt="" variant="rounded" sx={{ width: 40, height: 40, bgcolor: "action.hover" }}>
-                      {p.images?.[0] ? (
-                        <CloudinaryImage fill src={p.images[0]} alt="" widths={[80, 120]} sizes="40px" />
-                      ) : (
-                        <Icon icon="mdi:package-variant" />
-                      )}
+                      <AdminThumb src={p.images?.[0]} size={40} fallback={<Icon icon="mdi:package-variant" />} />
                     </Avatar>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="body2" fontWeight={500} noWrap>{p.name}</Typography>

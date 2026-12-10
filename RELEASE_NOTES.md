@@ -20,17 +20,24 @@ rule in one component, whatever shape an admin uploads:
   them to the frame. If filling the frame costs no more than a sliver of the
   picture (10%), it fills the frame. Otherwise the whole picture is shown, and
   the space around it is filled with the picture's own edges, extended and
-  softened. Nothing is cut beyond that sliver, and no flat colour band appears.
+  softened. The extension is painted level with the picture, row for row, so
+  it carries on exactly where the picture ends. Nothing is cut beyond that
+  sliver, and no flat colour band appears.
 - **Large product frames share one shape**: 4:5, the `--sf-product-ratio`
   token. That covers the card, the product page, the chapters, the hero card,
   the Shop menu's featured card, the category cards, the ritual steps and the
   Deal of the Day, so a picture looks the same in all of them.
 - **Photographs** (rituals, Our Story, Why LAMIKAA, the home page's story
   sections, category banners) are cropped around their subject, not through
-  their middle, so the faces in the ritual photos stay in frame. When a crop
+  their middle, so the faces in the ritual photos stay in frame. Cloudinary
+  crops each one to the nearest of a set of shapes from 12:1 to 1:12, so the
+  browser trims at most about 13% more, even for a banner on a 2560px screen
+  (about 8:1) or a full-height section on a phone (about 1:3). When a crop
   would cut away more than half of a picture that was made for a different
-  shape, such as a square product slide in the 4:1 desktop banner, the picture
-  is shown whole instead.
+  shape, such as a square product slide in the wide desktop banner, the
+  picture is shown whole instead. The browser makes that call by the same
+  shape Cloudinary does, so it never cuts a picture that Cloudinary sent
+  whole.
 
 ### Fixed
 
@@ -44,10 +51,10 @@ rule in one component, whatever shape an admin uploads:
   wishlist, Offers and the admin's product, category, offer, dashboard, hero
   and ritual tables.
 - **Category banners stop printing giant text.** The category hero images are
-  square ingredient slides. In the 4:1 desktop banner they showed a strip of
-  oversized words. They now show whole, at the banner's right end, clear of the
-  title panel. Phones, where the banner is 2:1, still crop them around their
-  subject.
+  square ingredient slides. In the desktop banner (about 4:1 on a laptop, and
+  wider on a larger screen) they showed a strip of oversized words. They now
+  show whole, at the banner's right end, clear of the title panel. Phones,
+  where the banner is 2:1, still crop them around their subject.
 - **Ritual photos keep their faces.** A centre crop to the 16:10 cards cut the
   faces in the ritual photographs; the crop now follows the subject.
 - **Customer review photos** are cropped to their square tiles around their
@@ -55,6 +62,9 @@ rule in one component, whatever shape an admin uploads:
 - **Admin previews show what was uploaded.** The category, ritual and page
   image previews showed a crop of the full-size original. They now show the
   whole picture, loaded at preview size.
+- **Ritual cards no longer push the page down as they load.** The home page's
+  rituals and the Shop page's "Build your ritual" panel showed square loading
+  placeholders, then 16:10 cards. The placeholders now have the cards' shape.
 
 ### Changed
 
@@ -63,19 +73,31 @@ rule in one component, whatever shape an admin uploads:
   `ui/FocusImage`) for photographs. A photograph's crop is decided by Cloudinary
   from the uploaded file's own shape, in the same request
   (`if_ar_gte_…/c_fill,g_auto,…/if_else/…/if_end`), so there is no second
-  download. The rules live in `utils/imageFrame.js`. A frame chooses where a
-  whole picture sits with the `--sf-picture-align` CSS property; the three
-  opening banners set it so the picture stays clear of their title panel.
-- **Admin guidance.** The product media editor and the category and ritual
-  image fields now say which shape fills each frame (portrait 4:5 or 3:4 for
-  products and category cards, a landscape photo for banners) and what happens
-  to any other shape.
-- **Tests.** `imageFrame.test.js` covers the product rule, the extension
-  bands, their alignment and the photograph rule, using the live images'
-  shapes. `cloudinary.test.js` covers the conditional crop URLs.
-  `CloudinaryImage.test.js` covers the rendered markup and `onError`. The
-  product card, gallery, catalogue and review-photo tests now expect the new
-  URLs.
+  download. The rules live in `utils/imageFrame.js`. A link of only spaces gets
+  the placeholder, like an empty one, and a picture with no size of its own (an
+  SVG drawn only to a viewBox) is shown whole rather than not at all.
+- **Where a whole picture sits.** A frame sets it with the `--sf-picture-align`
+  CSS property, which is read whenever the frame is measured and whenever the
+  window resizes, so a media query can change it. The three opening banners
+  set it so the picture stays clear of their title panel.
+- **Admin thumbnails.** The small pictures in the admin's tables and image
+  fields go through `Admin/components/AdminThumb`, which frames them like the
+  storefront does. In a table, a blank or dead link shows the table's own
+  icon, as the old avatars did. An image field's preview shows a broken-image
+  icon for a dead link, where it used to go blank.
+- **Admin guidance.** The product media editor says a portrait 4:5 or 3:4
+  picture fills the product cards and the product page, and that wherever a
+  picture would lose more than a sliver (a square thumbnail, another shape) it
+  is shown whole. The category, ritual and page image fields say which shape
+  fills each frame and what happens to any other shape.
+- **Tests.** `imageFrame.test.js` covers the product rule, the extension bands
+  and their alignment row for row, the photograph rule (including a picture
+  Cloudinary refused to crop) and the crop shapes for frames from 12:1 to 1:12,
+  using the live images' shapes. `cloudinary.test.js` covers the conditional
+  crop URLs. `CloudinaryImage.test.js` covers the rendered markup, `onError`,
+  blank links, pictures with no size, and re-framing on a resize and while a
+  new file loads. The product card, gallery, catalogue and review-photo tests
+  now expect the new URLs.
 - **`onError` on `CloudinaryImage` replaces the built-in fallback** (original
   upload, then the placeholder) instead of running after it. Callers that want
   both should call `onImageError` themselves.

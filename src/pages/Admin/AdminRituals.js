@@ -34,7 +34,7 @@ import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
-import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import MarkdownField, { ContentHelp } from "./components/MarkdownField";
 import { ROUTES } from "../../utils/constants";
@@ -661,17 +661,11 @@ const AdminRituals = () => {
                               color: "text.disabled",
                             }}
                           >
-                            {ritual.image ? (
-                              <CloudinaryImage
-                                fill
-                                src={ritual.image}
-                                alt=""
-                                widths={[96, 144]}
-                                sizes="48px"
-                              />
-                            ) : (
-                              <Icon icon="mdi:image-outline" style={{ fontSize: 20 }} />
-                            )}
+                            <AdminThumb
+                              src={ritual.image}
+                              size={48}
+                              fallback={<Icon icon="mdi:image-outline" style={{ fontSize: 20 }} />}
+                            />
                           </Box>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography variant="body2" fontWeight={500}>
@@ -888,11 +882,12 @@ const AdminRituals = () => {
                     color: "text.disabled",
                   }}
                 >
-                  {form.image ? (
-                    <CloudinaryImage fill src={form.image.trim()} alt="" widths={[144, 216]} sizes="72px" />
-                  ) : (
-                    <Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />
-                  )}
+                  <AdminThumb
+                    src={form.image}
+                    size={72}
+                    fallback={<Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />}
+                    broken={<Icon icon="mdi:image-broken-variant" style={{ fontSize: 22 }} />}
+                  />
                 </Box>
               </Box>
             </Grid>

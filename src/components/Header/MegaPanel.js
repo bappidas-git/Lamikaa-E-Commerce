@@ -30,7 +30,7 @@ import styles from "./MegaPanel.module.css";
 // come from the API the admin writes — so the panel changes when the catalogue
 // does and never when this file does.
 //
-// THE CATEGORY THUMBNAIL IS THE CATEGORY'S OWN PICTURE. `categoryThumbSrc()`
+// THE CATEGORY THUMBNAIL IS THE CATEGORY'S OWN PICTURE. `categoryPictureUrl()`
 // reads the "Card image" the admin set on the category and only falls back to
 // the first product's cover when the category has none — so editing a category
 // image in the admin is visible here, which it was not while this panel looked
@@ -186,9 +186,9 @@ const MegaPanel = ({ id = "mega-panel", onNavigate }) => {
   // are fresh arrays on every render, so they would defeat the memo they were
   // the dependencies of.
   //
-  // 96px of art for a 40px slot is the retina allowance at DPR 2, and the
-  // 1:1 pad is the plate's own ratio — a wide category banner letterboxes into
-  // the square rather than being cut down to it.
+  // The URL is the picture as uploaded: the row's CloudinaryImage asks for
+  // 80 or 120px of it for the 40px slot (DPR 2 and 3) and frames it, so a wide
+  // category banner is shown whole in the square rather than cut down to it.
   //
   // THE ROWS ARE A TREE (getShopMenuTree): only top-level categories the admin
   // put in the main menu are rows, each sub-category sits indented UNDER its

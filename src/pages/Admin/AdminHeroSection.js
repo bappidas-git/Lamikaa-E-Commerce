@@ -40,6 +40,7 @@ import { videoProviderLabel, videoThumbnail } from "../../utils/videoSource";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import { primaryImage, primaryImageUrl, resolvePrice } from "../../utils/product";
 import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 import ListEditor from "./components/ListEditor";
 import {
   DEFAULT_HERO_BACKGROUND,
@@ -2013,7 +2014,11 @@ const SlideRow = ({
               }}
             >
               {productThumb ? (
-                <CloudinaryImage fill src={productThumb} alt="" widths={[128, 192]} sizes="64px" />
+                <AdminThumb
+                  src={productThumb}
+                  size={64}
+                  fallback={<Icon icon="mdi:image-off-outline" style={{ fontSize: 22 }} />}
+                />
               ) : thumbSrc ? (
                 <Box
                   component="img"
