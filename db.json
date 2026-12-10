@@ -2405,7 +2405,8 @@
       "lastName": "Admin",
       "role": "super_admin",
       "isActive": true,
-      "createdAt": "2026-09-06T00:00:00.000Z"
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "lastLoginAt": "2026-12-09T07:46:39.613Z"
     }
   ],
   "users": [

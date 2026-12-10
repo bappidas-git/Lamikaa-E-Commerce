@@ -55,18 +55,30 @@ frontend sends one request and expects **the server to do all of that work** ins
 | 08 | [08_DEPLOYMENT_CLOUDWAYS.md](08_DEPLOYMENT_CLOUDWAYS.md) | Hosting the API on Cloudways, and how the frontend build is deployed next to it |
 | 09 | [09_TESTING_AND_ACCEPTANCE.md](09_TESTING_AND_ACCEPTANCE.md) | The automated acceptance suite that already exists in this repo, plus a manual checklist |
 | 10 | [10_OPEN_DECISIONS_AND_KNOWN_GAPS.md](10_OPEN_DECISIONS_AND_KNOWN_GAPS.md) | Things the owner must decide and things the current frontend does not do yet (online payment gateway is the big one) |
+| 11 | [11_SCREENS_AND_THEIR_API_CALLS.md](11_SCREENS_AND_THEIR_API_CALLS.md) | Which endpoints each storefront and admin screen calls, and how often — the view from the browser |
 | — | [ENDPOINT_INDEX.md](ENDPOINT_INDEX.md) | One-page list of all 130 routes — use it as your `routes/api.php` checklist |
 
-## 4. Files in this repository you will need
+## 4. Reference files you will need
+
+Throughout these documents, file paths such as `src/services/api.js` are paths in the
+**frontend repository**.
+
+> **If you received the hand-over folder (`guidelines_to_share/`) instead of the repository:**
+> the same files are in `reference_code/` under the same paths
+> (`src/services/api.js` → `reference_code/src/services/api.js`), the data is in `seed/`, and a
+> ready-to-run copy of the acceptance test is in `acceptance_suite/`. Start with
+> `00_START_HERE.md` in that folder.
 
 | File | Why you need it |
 |---|---|
 | `src/services/api.js` | **The contract.** Every call the frontend makes. Read the live branch of each function. |
 | `src/services/api.live.test.js` | **The acceptance test.** 50 end-to-end tests that drive the real `api.js` against your API. When it passes, you are essentially done. See doc 09. |
-| `db.json` | The data the site runs on today. Source for your seeders, and the exact shape of every record. |
+| `db.json` (hand-over folder: `seed/db.seed.json`) | The data the site runs on today. Source for your seeders, and the exact shape of every record. |
 | `src/utils/product.js` | How the frontend normalises a product (what it tolerates, what it requires) |
 | `src/pages/Checkout/Checkout.js` | The order-total arithmetic the server must reproduce |
 | `src/utils/returns.js`, `src/utils/orderStatus.js` | Status vocabularies and the refund arithmetic |
+| `src/utils/errorMessage.js` | How your error `message` reaches the screen |
+| `src/context/*.js` | How the cart, wishlist, session and orders are synchronised with the API |
 | `server.js` | The mock server. Only useful to see how deletes behave today. |
 
 ## 5. Definition of done

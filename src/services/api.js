@@ -7,6 +7,7 @@ import { isPriceKnown, normalizeProduct, syncProductMedia } from "../utils/produ
 import { isPlaceholder } from "../utils/placeholders";
 import { categoryScopeIds } from "../utils/categories";
 import { getErrorMessage } from "../utils/errorMessage";
+import { ADMIN_SESSION_EXPIRED_EVENT } from "../utils/adminSession";
 
 // Money inside a timeline entry or an error message, in whole units and in the
 // store's own currency (Settings > General) rather than a baked-in rupee sign.
@@ -57,6 +58,13 @@ api.interceptors.response.use(
           if (url.includes("/admin/")) {
             sessionStorage.removeItem("admin");
             sessionStorage.removeItem("adminToken");
+            // Tell the admin shell, so it returns to the sign-in screen now
+            // instead of showing a panel whose every request is refused. This
+            // is what makes a role change, a password reset or a deactivation
+            // by a Super Admin take effect on the other person's open tab.
+            if (typeof window !== "undefined" && typeof window.CustomEvent === "function") {
+              window.dispatchEvent(new window.CustomEvent(ADMIN_SESSION_EXPIRED_EVENT));
+            }
           } else {
             authStorage.remove("user");
             authStorage.remove("token");
@@ -242,6 +250,84 @@ export const resolveRitualSteps = (ritual, products = []) => {
  * stand-in for Laravel's 403. Tagged so callers can tell it apart from a
  * genuine transport failure and keep it out of the console.
  */
+// =============================================================================
+// Admin users — helpers for the json-server (mock) branch
+// =============================================================================
+//
+// On the live API these rules live in Laravel (Admin_Users_API_Guideline.md).
+// json-server has no rules at all, so the mock branch applies the same ones
+// here: localhost then behaves the way production will, and the messages below
+// are the ones the backend is asked to send.
+
+const adminUserError = (message, code, field) => {
+  const err = new Error(message);
+  err.code = code;
+  if (field) err.field = field;
+  return err;
+};
+
+/** A row of json-server's `admins`, shaped as the live API returns it — no password. */
+const toSafeAdminUser = (row) => {
+  if (!row) return null;
+  const { password, ...safe } = row;
+  return {
+    ...safe,
+    role: safe.role || "super_admin",
+    phone: safe.phone || "",
+    isActive: safe.isActive !== false,
+    lastLoginAt: safe.lastLoginAt || null,
+  };
+};
+
+/** The id of the admin signed in on this tab, or null. */
+const sessionAdminId = () => {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem("admin") || "null");
+    return stored?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const sameId = (a, b) => String(a) === String(b);
+
+const isActiveSuperAdminRow = (row) =>
+  Boolean(row) && row.isActive !== false && (row.role || "super_admin") === "super_admin";
+
+const mockAdminRows = async () => {
+  const response = await api.get("/admins");
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+/**
+ * Refuse a change that would lock the panel: nobody reduces their OWN access,
+ * and the last active Super Admin is never deleted, deactivated or demoted.
+ */
+const assertAdminAccessChangeAllowed = (rows, target, { role, isActive, removing = false }) => {
+  const actorId = sessionAdminId();
+  const self = actorId !== null && sameId(actorId, target.id);
+  const currentRole = target.role || "super_admin";
+  if (self) {
+    if (removing) {
+      throw adminUserError("You cannot delete your own account.", "ADMIN_SELF_DELETE");
+    }
+    if (isActive === false) {
+      throw adminUserError("You cannot deactivate your own account.", "ADMIN_SELF_DEACTIVATE");
+    }
+    if (role !== undefined && role !== currentRole) {
+      throw adminUserError("You cannot change your own role.", "ADMIN_SELF_ROLE", "role");
+    }
+  }
+  const losesSuperAdmin =
+    removing || isActive === false || (role !== undefined && role !== "super_admin");
+  if (isActiveSuperAdminRow(target) && losesSuperAdmin) {
+    const another = rows.some((row) => !sameId(row.id, target.id) && isActiveSuperAdminRow(row));
+    if (!another) {
+      throw adminUserError("At least one active Super Admin is required.", "LAST_SUPER_ADMIN");
+    }
+  }
+};
+
 const accountDisabledError = () => {
   const err = new Error(
     "This account has been deactivated. Please contact support if you think this is a mistake."
@@ -2330,8 +2416,16 @@ const apiService = {
           if (admin.isActive === false) throw accountDisabledError();
           // Never let the db.json password reach component state / sessionStorage
           // (mirrors auth.login). AdminContext persists exactly what we return.
-          const { password, ...safeAdmin } = admin;
-          return safeAdmin;
+          // The live API stamps the sign-in time; do the same so Settings >
+          // Admin Users can show "Last sign-in" on localhost. Best effort — a
+          // failed stamp must never fail a correct sign-in.
+          const lastLoginAt = new Date().toISOString();
+          try {
+            await api.patch(`/admins/${admin.id}`, { lastLoginAt });
+          } catch {
+            /* the sign-in itself succeeded */
+          }
+          return toSafeAdminUser({ ...admin, lastLoginAt });
         }
         const response = await api.post("/admin/auth/login", credentials);
         const data = extractData(response);
@@ -3243,6 +3337,192 @@ const apiService = {
         const response = await api.delete(IS_MOCK_API ? `/leads/${id}` : `/admin/leads/${id}`);
         return IS_MOCK_API ? response.data : extractData(response);
       } catch (error) { console.error("Admin delete lead error:", error); throw error; }
+    },
+
+    // --- Current admin (session refresh, own password) ---
+    // The stored session is a copy made at sign-in. This asks the server who
+    // the token belongs to NOW, so a role or name changed by a Super Admin
+    // reaches an already-open panel on its next page load.
+    getCurrentAdmin: async () => {
+      try {
+        if (IS_MOCK_API) {
+          const id = sessionAdminId();
+          if (id === null) return null;
+          const row = (await mockAdminRows()).find((r) => sameId(r.id, id));
+          if (!row) {
+            throw adminUserError("This admin account no longer exists.", "ADMIN_NOT_FOUND");
+          }
+          if (row.isActive === false) throw accountDisabledError();
+          return toSafeAdminUser(row);
+        }
+        const response = await api.get("/admin/auth/me");
+        const data = extractData(response);
+        return data?.admin || data || null;
+      } catch (error) {
+        const expected =
+          error.code === "ACCOUNT_DISABLED" ||
+          error.code === "ADMIN_NOT_FOUND" ||
+          [401, 404].includes(error.response?.status);
+        if (!expected) console.error("Admin get current admin error:", error);
+        throw error;
+      }
+    },
+
+    // Caller passes { currentPassword, newPassword, confirmPassword }.
+    changeOwnPassword: async (passwordData) => {
+      try {
+        const { currentPassword, newPassword, confirmPassword } = passwordData || {};
+        if (IS_MOCK_API) {
+          const id = sessionAdminId();
+          const row = id === null ? null : (await mockAdminRows()).find((r) => sameId(r.id, id));
+          if (!row) throw new Error("Not signed in.");
+          if (row.password !== currentPassword) {
+            throw adminUserError("Your current password is not correct.", "WRONG_PASSWORD", "currentPassword");
+          }
+          if (newPassword !== confirmPassword) {
+            throw adminUserError("The new passwords do not match.", "PASSWORD_MISMATCH", "confirmPassword");
+          }
+          await api.patch(`/admins/${row.id}`, {
+            password: newPassword,
+            updatedAt: new Date().toISOString(),
+          });
+          return { success: true };
+        }
+        // snake_case, the same convention as the customer's PUT /auth/password.
+        const response = await api.put("/admin/auth/password", {
+          current_password: currentPassword,
+          password: newPassword,
+          password_confirmation: confirmPassword,
+        });
+        return extractData(response);
+      } catch (error) {
+        if (!error.code || error.code.startsWith("ERR_")) {
+          console.error("Admin change own password error:", error);
+        }
+        throw error;
+      }
+    },
+
+    // --- Admin users (Settings > Admin Users — Super Admin only) ---
+    getAdminUsers: async () => {
+      try {
+        if (IS_MOCK_API) return (await mockAdminRows()).map(toSafeAdminUser);
+        const response = await api.get("/admin/admin-users");
+        const data = extractData(response);
+        return Array.isArray(data) ? data : [];
+      } catch (error) { console.error("Admin get admin users error:", error); throw error; }
+    },
+
+    // data: { firstName, lastName, email, phone, role, isActive, password, confirmPassword }
+    createAdminUser: async (data) => {
+      try {
+        const { password, confirmPassword, ...profile } = data || {};
+        if (IS_MOCK_API) {
+          const email = normalizeEmail(profile.email);
+          const rows = await mockAdminRows();
+          if (rows.some((row) => normalizeEmail(row.email) === email)) {
+            throw adminUserError("An admin user with this email already exists.", "ADMIN_EMAIL_TAKEN", "email");
+          }
+          const now = new Date().toISOString();
+          const response = await api.post("/admins", {
+            email,
+            password,
+            firstName: profile.firstName || "",
+            lastName: profile.lastName || "",
+            phone: profile.phone || "",
+            role: profile.role,
+            isActive: profile.isActive !== false,
+            lastLoginAt: null,
+            createdAt: now,
+            updatedAt: now,
+          });
+          return toSafeAdminUser(response.data);
+        }
+        const response = await api.post("/admin/admin-users", {
+          ...profile,
+          password,
+          password_confirmation: confirmPassword ?? password,
+        });
+        return extractData(response);
+      } catch (error) {
+        if (!error.code || error.code.startsWith("ERR_")) console.error("Admin create admin user error:", error);
+        throw error;
+      }
+    },
+
+    // Partial update: any of { firstName, lastName, email, phone, role, isActive }.
+    // The password is never changed here — see setAdminUserPassword.
+    updateAdminUser: async (id, data) => {
+      try {
+        const patch = {};
+        ["firstName", "lastName", "email", "phone", "role", "isActive"].forEach((key) => {
+          if (data && data[key] !== undefined) patch[key] = data[key];
+        });
+        if (IS_MOCK_API) {
+          const rows = await mockAdminRows();
+          const target = rows.find((row) => sameId(row.id, id));
+          if (!target) throw adminUserError("Admin user not found.", "ADMIN_NOT_FOUND");
+          if (patch.email !== undefined) {
+            patch.email = normalizeEmail(patch.email);
+            if (rows.some((row) => !sameId(row.id, id) && normalizeEmail(row.email) === patch.email)) {
+              throw adminUserError("An admin user with this email already exists.", "ADMIN_EMAIL_TAKEN", "email");
+            }
+          }
+          assertAdminAccessChangeAllowed(rows, target, { role: patch.role, isActive: patch.isActive });
+          const response = await api.patch(`/admins/${target.id}`, {
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          });
+          return toSafeAdminUser(response.data);
+        }
+        const response = await api.patch(`/admin/admin-users/${id}`, patch);
+        return extractData(response);
+      } catch (error) {
+        if (!error.code || error.code.startsWith("ERR_")) console.error("Admin update admin user error:", error);
+        throw error;
+      }
+    },
+
+    // passwordData: { password, confirmPassword }. Signs that user out everywhere.
+    setAdminUserPassword: async (id, passwordData) => {
+      try {
+        const { password, confirmPassword } = passwordData || {};
+        if (IS_MOCK_API) {
+          const target = (await mockAdminRows()).find((row) => sameId(row.id, id));
+          if (!target) throw adminUserError("Admin user not found.", "ADMIN_NOT_FOUND");
+          await api.patch(`/admins/${target.id}`, {
+            password,
+            updatedAt: new Date().toISOString(),
+          });
+          return true;
+        }
+        const response = await api.put(`/admin/admin-users/${id}/password`, {
+          password,
+          password_confirmation: confirmPassword ?? password,
+        });
+        return extractData(response);
+      } catch (error) {
+        if (!error.code || error.code.startsWith("ERR_")) console.error("Admin set admin user password error:", error);
+        throw error;
+      }
+    },
+
+    deleteAdminUser: async (id) => {
+      try {
+        if (IS_MOCK_API) {
+          const rows = await mockAdminRows();
+          const target = rows.find((row) => sameId(row.id, id));
+          if (!target) throw adminUserError("Admin user not found.", "ADMIN_NOT_FOUND");
+          assertAdminAccessChangeAllowed(rows, target, { removing: true });
+          await api.delete(`/admins/${target.id}`);
+          return true;
+        }
+        const response = await api.delete(`/admin/admin-users/${id}`);
+        return extractData(response);
+      } catch (error) {
+        if (!error.code || error.code.startsWith("ERR_")) console.error("Admin delete admin user error:", error);
+        throw error;
+      }
     },
 
     // --- Settings ---
