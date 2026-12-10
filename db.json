@@ -1981,6 +1981,8 @@
     "background": {
       "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789121532/hero_image_desktop.png",
       "mobileUrl": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789121524/mobile.png",
+      "videoUrl": "",
+      "mobileVideoUrl": "",
       "position": "center",
       "overlay": 20,
       "blur": 0,
@@ -2013,6 +2015,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366155/hero_1st.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2049,6 +2053,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366152/hero_2nd.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2083,6 +2089,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366152/hero_3rd.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2117,6 +2125,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366152/hero_4th.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2151,6 +2161,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366153/hero_5th.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2185,6 +2197,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366152/hero_6th.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2219,6 +2233,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366151/hero_7th.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2253,6 +2269,8 @@
         "background": {
           "url": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789366149/hero_8th.png",
           "mobileUrl": "",
+          "videoUrl": "",
+          "mobileVideoUrl": "",
           "position": "center",
           "overlay": 55,
           "blur": 0,
@@ -2291,36 +2309,9 @@
           "theme": "dark"
         },
         "theme": "inherit"
-      },
-      {
-        "id": "product-9",
-        "kind": "product",
-        "productId": 9,
-        "enabled": false,
-        "label": "",
-        "eyebrow": "",
-        "headline": "",
-        "subtext": "",
-        "badges": [],
-        "media": {
-          "url": "",
-          "mobileUrl": "",
-          "alt": ""
-        },
-        "primaryCta": {
-          "label": "",
-          "href": ""
-        },
-        "secondaryCta": {
-          "label": "",
-          "href": ""
-        },
-        "background": null,
-        "layout": null,
-        "theme": "inherit"
       }
     ],
-    "updatedAt": "2026-09-29T07:34:55.212Z"
+    "updatedAt": "2026-12-07T11:43:03.812Z"
   },
   "settings": {
     "store": {
@@ -2329,8 +2320,8 @@
       "email": "{{LAMIKAA_EMAIL}}",
       "phone": "{{LAMIKAA_PHONE}}",
       "address": "{{LAMIKAA_ADDRESS}}",
-      "currency": "INR",
-      "currencySymbol": "₹",
+      "currency": "USD",
+      "currencySymbol": "$",
       "timezone": "Asia/Kolkata",
       "logo": null,
       "favicon": null,
