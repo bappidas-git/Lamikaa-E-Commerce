@@ -1,10 +1,12 @@
 import {
   FRAME_TOLERANCE,
+  SIDE_TOLERANCE,
   PRODUCT_FRAME,
   EDGE,
   ratioOf,
   coverLoss,
   chooseFit,
+  groundMatters,
   extensionBands,
   objectPosition,
   frameLayout,
@@ -25,7 +27,9 @@ import {
 // gallery squares 2000x2000, the ritual photographs 1122x1402 (4:5), the about
 // banners 16:9. The bug this rule ends is one cover looking right in the hero
 // (a 4:5 frame), zoomed on its own page and banded in every menu — so the cases
-// that matter most are a 3:4 cover in a 4:5 frame and in a square one.
+// that matter most are a 3:4 cover in a 4:5 frame and in a square one, and a
+// square picture (a gallery shot, every cover in db.json) in a 4:5 frame — which
+// fills when it runs to its edges and stays whole on a plain ground.
 // =============================================================================
 
 const COVER = 1086 / 1448; // 3:4
@@ -85,24 +89,74 @@ describe("chooseFit", () => {
     expect(chooseFit(COVER, SQUARE)).toBe("contain");
   });
 
-  it("shows a square shot whole in a 4:5 frame", () => {
-    expect(chooseFit(SQUARE, FOUR_FIVE)).toBe("contain");
+  it("fills a 4:5 frame with a square shot — a tenth off each side, no banded smear", () => {
+    expect(chooseFit(SQUARE, FOUR_FIVE)).toBe("cover");
   });
 
-  it("shows a banner whole in a square", () => {
+  it("fills the 4:5 plates as the browser measures them, a hair narrow inside their keyline", () => {
+    // Measured on the storefront: a product card in the offers grid on a phone,
+    // a related card, a shop card, the hero's card and the product page stage.
+    [
+      [137, 172],
+      [212, 266],
+      [444, 556],
+      [558, 698],
+      [587, 734],
+    ].forEach(([w, h]) => {
+      expect(w / h).toBeLessThan(FOUR_FIVE);
+      expect(chooseFit(SQUARE, w / h)).toBe("cover");
+    });
+  });
+
+  it("still shows a 3:4 cover whole in the square thumbnails, at every size they are drawn", () => {
+    // 310 is the hero's card on a phone.
+    [
+      [38, 38],
+      [54, 54],
+      [70, 70],
+      [310, 310],
+    ].forEach(([w, h]) => {
+      expect(chooseFit(COVER, w / h)).toBe("contain");
+      // ... and as Cloudinary delivers it at a srcset rung (640 wide: 640x853).
+      expect(chooseFit(640 / 853, w / h)).toBe("contain");
+    });
+  });
+
+  it("cuts a portrait's top and foot no deeper than before: the pump lives there", () => {
+    // The sides of a picture may lose a tenth each; its ends only 5%. A 4:5 or
+    // a 2:3 portrait would lose 10% and 8% off each end, so it is shown whole.
+    expect(chooseFit(RITUAL, SQUARE)).toBe("contain");
+    expect(chooseFit(2 / 3, FOUR_FIVE)).toBe("contain");
+    // The same loss, taken off the sides of a landscape, fills.
+    expect(chooseFit(5 / 4, SQUARE)).toBe("cover");
+  });
+
+  it("shows a banner whole in a square, and in the product frame", () => {
     expect(chooseFit(BANNER, SQUARE)).toBe("contain");
+    expect(chooseFit(BANNER, FOUR_FIVE)).toBe("contain");
   });
 
-  it("fills at exactly the tolerance, and not a hair past it", () => {
+  it("fills at exactly the tolerance off the top and foot, and not a hair past it", () => {
     const frame = 1;
     const atTolerance = frame * (1 - FRAME_TOLERANCE);
     expect(chooseFit(atTolerance, frame)).toBe("cover");
     expect(chooseFit(atTolerance - 0.001, frame)).toBe("contain");
   });
 
-  it("takes a caller's tolerance", () => {
+  it("fills at exactly the tolerance off the sides, and not a hair past it", () => {
+    const frame = 1;
+    const atTolerance = frame / (1 - SIDE_TOLERANCE);
+    expect(coverLoss(atTolerance, frame)).toBeCloseTo(SIDE_TOLERANCE);
+    expect(chooseFit(atTolerance, frame)).toBe("cover");
+    expect(chooseFit(atTolerance + 0.001, frame)).toBe("contain");
+  });
+
+  it("takes a caller's tolerances, one for the ends and one for the sides", () => {
     expect(chooseFit(COVER, SQUARE, 0.3)).toBe("cover");
     expect(chooseFit(COVER, FOUR_FIVE, 0)).toBe("contain");
+    // A square in 4:5 is trimmed at its sides, so only the side tolerance counts.
+    expect(chooseFit(SQUARE, FOUR_FIVE, 0)).toBe("cover");
+    expect(chooseFit(SQUARE, FOUR_FIVE, FRAME_TOLERANCE, 0.1)).toBe("contain");
   });
 
   it("shows a picture of unknown shape whole — never cuts what it cannot measure", () => {
@@ -111,11 +165,58 @@ describe("chooseFit", () => {
   });
 });
 
+describe("groundMatters", () => {
+  const at = (naturalWidth, naturalHeight, frameWidth, frameHeight, tolerances = {}) =>
+    groundMatters({ naturalWidth, naturalHeight, frameWidth, frameHeight, ...tolerances });
+
+  it("is true for a square in the 4:5 plates, as the browser measures them", () => {
+    [
+      [137, 172],
+      [212, 266],
+      [444, 556],
+      [558, 698],
+      [587, 734],
+    ].forEach(([w, h]) => expect(at(2000, 2000, w, h)).toBe(true));
+  });
+
+  it("is false wherever the shapes settle the fit by themselves", () => {
+    expect(at(1086, 1448, 400, 500)).toBe(false); // 3:4 in 4:5: fills
+    expect(at(1086, 1448, 54, 54)).toBe(false); // 3:4 in a square: whole
+    expect(at(1050, 1250, 400, 500)).toBe(false); // under a tenth off the sides: fills
+    expect(at(1920, 1080, 400, 500)).toBe(false); // a banner: whole
+    expect(at(2000, 2000, 54, 54)).toBe(false); // a square in a square
+  });
+
+  it("covers exactly the side trims past the ends' tolerance and within the sides'", () => {
+    const wide = (ratio) =>
+      groundMatters({ naturalWidth: ratio, naturalHeight: 1, frameWidth: 4, frameHeight: 5 });
+    const atEnds = FOUR_FIVE / (1 - FRAME_TOLERANCE);
+    const atSides = FOUR_FIVE / (1 - SIDE_TOLERANCE);
+    expect(wide(atEnds)).toBe(false);
+    expect(wide(atEnds + 0.001)).toBe(true);
+    expect(wide(atSides)).toBe(true);
+    expect(wide(atSides + 0.001)).toBe(false);
+  });
+
+  it("follows a caller's tolerances", () => {
+    // Held to a tenth off the sides, a square is shown whole: no fill to protect.
+    expect(at(2000, 2000, 400, 500, { sideTolerance: 0.1 })).toBe(false);
+    // Allowed a quarter off its ends, a fifth off its sides needs no asking.
+    expect(at(2000, 2000, 400, 500, { tolerance: 0.25 })).toBe(false);
+  });
+
+  it("is false for a frame or a picture with no size", () => {
+    expect(at(0, 0, 400, 500)).toBe(false);
+    expect(at(2000, 2000, 0, 0)).toBe(false);
+  });
+});
+
 describe("PRODUCT_FRAME", () => {
-  it("is 4:5, and the catalogue's 3:4 covers fill it", () => {
+  it("is 4:5, and the catalogue's 3:4 covers and square gallery pictures fill it", () => {
     expect(PRODUCT_FRAME).toBe("4 / 5");
     const [w, h] = PRODUCT_FRAME.split("/").map(Number);
     expect(chooseFit(COVER, w / h)).toBe("cover");
+    expect(chooseFit(SQUARE, w / h)).toBe("cover");
   });
 });
 
@@ -227,6 +328,54 @@ describe("frameLayout", () => {
     ).toEqual({ fit: "cover", bands: null, position: "" });
   });
 
+  it("fills the product page stage with a square picture, with no bands", () => {
+    // The Face Wash's 2000x2000 cover on its own page: it used to be shown
+    // whole, with its top and foot stretched into brown bands above and below.
+    expect(
+      frameLayout({ naturalWidth: 2000, naturalHeight: 2000, frameWidth: 587, frameHeight: 734 })
+    ).toEqual({ fit: "cover", bands: null, position: "" });
+  });
+
+  it("fills it with a square that runs to its edges, or whose ground is not known", () => {
+    ["busy", "unknown", undefined].forEach((ground) =>
+      expect(
+        frameLayout({
+          naturalWidth: 2000,
+          naturalHeight: 2000,
+          frameWidth: 587,
+          frameHeight: 734,
+          ground,
+        })
+      ).toEqual({ fit: "cover", bands: null, position: "" })
+    );
+  });
+
+  it("keeps a square on a plain ground whole there, its ground continued above and below", () => {
+    // The live goat milk soap, a bar lying across a white 1254x1254: filled,
+    // both its ends would go.
+    const layout = frameLayout({
+      naturalWidth: 1254,
+      naturalHeight: 1254,
+      frameWidth: 587,
+      frameHeight: 734,
+      ground: "plain",
+    });
+    expect(layout.fit).toBe("contain");
+    expect(layout.bands.axis).toBe("y");
+    expect(layout.position).toBe("");
+  });
+
+  it("lets the ground decide nothing else", () => {
+    const fitOf = (naturalWidth, naturalHeight, frameWidth, frameHeight, ground) =>
+      frameLayout({ naturalWidth, naturalHeight, frameWidth, frameHeight, ground }).fit;
+    // A 3:4 cover fills a 4:5 frame on a plain ground (6.25% off its ends)...
+    expect(fitOf(1086, 1448, 400, 500, "plain")).toBe("cover");
+    // ...a picture under a tenth wider than its frame fills on one...
+    expect(fitOf(1050, 1250, 400, 500, "plain")).toBe("cover");
+    // ...and a 3:4 cover is shown whole in a square however busy its edges.
+    expect(fitOf(1086, 1448, 54, 54, "busy")).toBe("contain");
+  });
+
   it("contains and extends when it is not", () => {
     const layout = frameLayout({
       naturalWidth: 1086,
@@ -241,10 +390,10 @@ describe("frameLayout", () => {
   it("can be asked not to extend", () => {
     expect(
       frameLayout({
-        naturalWidth: 2000,
-        naturalHeight: 2000,
+        naturalWidth: 1086,
+        naturalHeight: 1448,
         frameWidth: 400,
-        frameHeight: 500,
+        frameHeight: 400,
         extend: false,
       })
     ).toEqual({ fit: "contain", bands: null, position: "" });

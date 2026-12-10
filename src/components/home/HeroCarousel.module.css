@@ -40,8 +40,10 @@
  *   • It never decides how the card's picture meets the card. That is
  *     `CloudinaryImage`'s smart framing, the one rule every product picture
  *     on the storefront follows (utils/imageFrame.js): the 3:4 covers fill the
- *     4:5 card with a sliver trimmed, and the phone's square shows them whole
- *     with their own edges continued — never a sliced pump.
+ *     4:5 card with a sliver trimmed and a square photograph with a tenth off
+ *     each side, a square on a plain ground sits whole on it, and the phone's
+ *     square shows a 3:4 cover whole with its own edges continued — never a
+ *     sliced pump.
  *   • It never re-states a primitive. The buttons are `.sf-btn*`, the chips
  *     `.sf-chip*`, the eyebrow `.sf-eyebrow`, the plate `.sf-plate`, the lamps
  *     `.sf-glow*`. Where a rule below overrides one of those it is written as a

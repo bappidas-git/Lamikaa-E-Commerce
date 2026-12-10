@@ -1404,8 +1404,10 @@ const SlidePreview = ({
   // The card's ratio is the device's: a phone plate is square, every wider one
   // is the 4:5 the spreads were drawn with. The picture goes in AS UPLOADED and
   // `CloudinaryImage` frames it by the storefront's own rule — filled when that
-  // costs a sliver, shown whole with its edges continued when it would cost
-  // more — so what the merchant sees here is what the hero will draw.
+  // trims only margin (a sliver off the top and foot, up to a tenth off each
+  // side of a photograph), shown whole with its edges continued when it would
+  // cost more or the picture stands on a plain ground — so what the merchant
+  // sees here is what the hero will draw.
   const media = isProduct ? primaryImage(product) : null;
   const cardUrl = isProduct
     ? primaryImageUrl(product)

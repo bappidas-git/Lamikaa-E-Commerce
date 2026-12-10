@@ -559,10 +559,11 @@
   border-radius: inherit;
 }
 
-/* The picture is a `CloudinaryImage fill`, which owns the fit: the cover fills
-   the product frame with a sliver trimmed, and a picture of another shape is
-   shown whole with its own edges continued — never sliced, never banded. Only
-   the hover's breath is set here. */
+/* The picture is a `CloudinaryImage fill`, which owns the fit: a 3:4 cover or a
+   square photograph fills the product frame (3% off the top and foot, or a
+   tenth off each side), and a square on a plain ground, or a picture of another
+   shape, is shown whole with its own edges continued — never sliced, never
+   banded. Only the hover's breath is set here. */
 .plate img {
   transition: transform var(--sf-transition-slow);
 }

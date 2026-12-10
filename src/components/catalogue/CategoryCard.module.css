@@ -53,8 +53,10 @@
    takes THE PRODUCT FRAME (`--sf-product-ratio`), because what a category shows
    is a product cover (its own card image, or the first product's) and that is
    the shape every cover on the storefront is framed in. The picture is a
-   `CloudinaryImage fill`, which owns the fit: filled when that costs a sliver,
-   shown whole with its own edges continued when it would cost more. Compound,
+   `CloudinaryImage fill`, which owns the fit: filled when that trims only
+   margin (a 3:4 cover loses 3% top and foot, a square photograph a tenth off
+   each side), shown whole with its own edges continued when it would cost
+   more, or when the picture stands on a plain ground. Compound,
    so the ratio beats the primitive's square whatever order the sheets land
    in. */
 .link .plate {

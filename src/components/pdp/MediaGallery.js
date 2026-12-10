@@ -20,11 +20,12 @@ import styles from "./MediaGallery.module.css";
 // set of arrows. A separate "video tab" would ask a shopper to know, before
 // they look, which of the two things they wanted.
 //
-// NOTHING IS CUT PAST A SLIVER, AND NOTHING IS CUT TWICE. Every frame goes to
-// the stage as uploaded and is framed in the browser by the one rule every
+// NOTHING IS CUT PAST ITS MARGIN, AND NOTHING IS CUT TWICE. Every frame goes
+// to the stage as uploaded and is framed in the browser by the one rule every
 // product picture on the storefront follows (ui/CloudinaryImage,
-// utils/imageFrame.js): filled when that costs at most a tenth of it, shown
-// whole with its own edges continued around it when it would cost more.
+// utils/imageFrame.js): filled when that trims only margin (at most 5% off the
+// top and foot, where the pump is, or a tenth off each side), shown whole with
+// its own edges continued around it when it would cost more.
 // Whatever a record holds, `utils/product.js` has already dropped any stored
 // source-pixel crop before the gallery sees a row, so there is no second
 // version of a frame to offer and no toggle to offer it with.
@@ -60,9 +61,13 @@ import styles from "./MediaGallery.module.css";
 // a pack zoomed 1.25x with its pump sliced off, while the hero and the cards
 // showed the same picture whole. `CloudinaryImage` now frames every row by the
 // one rule (utils/imageFrame.js): the 3:4 covers fill the 4:5 stage with 3%
-// off the top and the foot, exactly as they fill the hero's card; a square
-// gallery shot is shown whole with its own soft edges continued above and
-// below it. The uncut original is still one tap away in the lightbox.
+// off the top and the foot, exactly as they fill the hero's card. A square
+// photograph that runs to its edges fills it with a tenth off each side (shown
+// whole, its top and foot stretched into the room above and below it read as
+// a smear), and a square pack shot or card on a plain ground is shown whole on
+// that ground, which continues invisibly and keeps a wide pack's ends (see
+// utils/pictureGround.js). The uncut original is still one tap away in the
+// lightbox.
 
 /** Thumbnails are 72px at most: the 2x and 3x files for that, and the 56px phone tile. */
 const THUMB_WIDTHS = [112, 144, 216];

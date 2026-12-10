@@ -496,10 +496,10 @@ const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }
       <div className={styles.featureMedia}>
         <Link to={productPath(product)} className={styles.plate} aria-label={product.name}>
           {/* The cover as uploaded, in the product frame, framed by the rule
-              every product picture follows — filled when that costs a sliver,
-              shown whole with its own edges continued when it would cost more
-              — and delivered at this box's size, never the multi-megapixel
-              master. */}
+              every product picture follows — filled when that trims only
+              margin, shown whole with its own edges continued when it would
+              cost more — and delivered at this box's size, never the
+              multi-megapixel master. */}
           <CloudinaryImage
             fill
             src={primaryImageUrl(product)}

@@ -1,5 +1,79 @@
 # Release notes
 
+## 1.5.4-lamikaa — 2026-12-10
+
+Since 1.5.2, a square product photograph did not fill the large product frames.
+The product page, the hero's card, the product cards ("You may also like"
+among them), the category cards and the Deal of the Day all frame a picture at
+4:5, and to fill a 4:5 frame a square has to lose 20% of its width: twice the
+10% the framing rule allowed. So it was shown whole, and its own top and bottom
+edges were stretched into the space above and below it. Next to a pack shot on
+a plain ground that extension cannot be seen. Next to a full-bleed photograph,
+such as the Face Wash and Face Mask covers (a pack on stone, among leaves and
+rice), it showed as a brown smear across the top and the bottom of the frame.
+Every product cover in the development data (`db.json`) is such a photograph,
+so every product page, product card and hero slide there showed it. The live
+store's square gallery pictures stand on plain grounds and never did.
+
+### Fixed
+
+- **A square photograph fills the product frames.** The framing rule now
+  treats a picture's sides differently from its top and bottom. A picture
+  wider than its frame may lose up to a tenth off each side (`SIDE_TOLERANCE`
+  in `utils/imageFrame.js`, 0.22), because a pack stands upright and its sides
+  hold only the scene it was shot in. So a square photograph fills every 4:5
+  frame, with a tenth taken off its left and its right. The extra 2% covers how
+  frames are measured: in whole pixels, inside their 1px keyline, so a 4:5
+  plate measures slightly narrower than 4:5 and a square in it costs a little
+  over 20% (20.35% for a product card in the offers grid on a phone, 137x172).
+  The product page's lightbox still shows the whole, uncut picture.
+- **A square on a plain ground stays whole, so a wide pack keeps its ends.**
+  Filling would have cut a picture like the live store's goat milk soap shot,
+  a bar lying across a white square with less than a tenth to spare at each
+  end. Shapes cannot tell that picture from a photograph, so for this one case
+  (a fill that rests on the side allowance alone, `groundMatters`) the frame
+  asks Cloudinary for a 64x64 copy of the picture with its plain border trimmed
+  off (`e_trim`, `utils/pictureGround.js`). Where at least 15% of it is plain
+  ground, the picture is shown whole and its ground continues invisibly above
+  and below it. Every square in the live gallery measures 20-69% left after
+  the trim and every photograph in `db.json` 94-100%, so the live gallery is
+  framed exactly as before. The probe is an ordinary image request (130 B to
+  1.3 KB), read from its size alone, so it needs no CORS and goes over the
+  connection the other pictures already use. It is made only for this case and
+  once per picture per visit. The picture is held invisible until the answer
+  arrives, as it already was until its shape was known. If there is no answer
+  within 1.5 s (`GROUND_WAIT`), or the link is not a Cloudinary upload, the
+  picture fills, and a late answer still re-frames it.
+
+### Unchanged
+
+- **A picture's top and bottom keep the old allowance**, 10% in all
+  (`FRAME_TOLERANCE`), because that is where a pack's cap, pump or dropper is.
+  The 3:4 covers still fill the 4:5 frames with 3% off the top and the bottom,
+  with no probe. In the square thumbnails (the cart, the menus, search, the
+  product page's gallery strip, the hero's card on a phone) a 3:4 or 4:5
+  portrait is still shown whole.
+- **Photographs** (rituals, banners, the story sections) follow their own rule,
+  which this does not change.
+
+### Changed
+
+- **Admin hints.** The image hints in the product media manager and the
+  category form say that a portrait or a square photograph fills the cards
+  and the product page (a square losing a tenth at its left and right), and
+  that a square pack shot on a plain white or cream ground is shown whole.
+- **Tests.** `imageFrame.test.js` checks that a square fills a 4:5 frame at the
+  sizes the storefront actually measures (from 137x172 to the product page's
+  587x734) unless it stands on a plain ground, that the ground decides no other
+  fit, that a 3:4 cover is still shown whole in a square thumbnail at every
+  size those are drawn, including the sizes Cloudinary delivers, and that a
+  portrait's top and bottom are cut no deeper than before.
+  `pictureGround.test.js` pins the probe's URL, the plain-ground line against
+  the trimmed sizes measured on the catalogue, and that each picture is asked
+  about once. `CloudinaryImage.test.js` checks the same decisions on a rendered
+  frame: held until the answer, filled for a photograph, whole on a plain
+  ground, no probe where the shapes decide, and filling after `GROUND_WAIT`.
+
 ## 1.5.3-lamikaa — 2026-12-10
 
 Admin → Products → Visibility & flags has four switches: Featured, New,
