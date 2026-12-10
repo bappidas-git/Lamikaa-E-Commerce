@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   Box, Grid, Paper, Typography, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Chip, Avatar, Skeleton,
-  Button,
+  Button, Alert,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { Icon } from "@iconify/react";
@@ -11,6 +11,8 @@ import { useNavigate } from "react-router-dom";
 import apiService from "../../services/api";
 import { plateSrc } from "../../utils/product";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
+import { useAdmin } from "../../context/AdminContext";
+import { can, canAccessPath, getRoleLabel, isSuperAdmin } from "../../utils/adminRoles";
 
 // Keep status chip labels/colors identical to the Orders page (src/pages/Admin/AdminOrders.js)
 const FULFILLMENT_STATUS = {
@@ -75,6 +77,12 @@ const AdminDashboard = () => {
   // on this screen speaks the same money as the storefront.
   const { formatPrice } = useStoreSettings();
   const navigate = useNavigate();
+  // ROLES (Settings > Admin Users): a tile, table or shortcut is shown only when
+  // this admin's role can open the screen it leads to — and the orders list is
+  // only requested by a role the API will actually give it to.
+  const { admin } = useAdmin();
+  const canOpen = (path) => canAccessPath(admin, path);
+  const canSeeOrders = can(admin, "orders");
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
     totalProducts: 0, totalOrders: 0, totalRevenue: 0, totalUsers: 0,
@@ -87,14 +95,16 @@ const AdminDashboard = () => {
   const [recentOrders, setRecentOrders] = useState([]);
   const [lowStockProducts, setLowStockProducts] = useState([]);
 
-  useEffect(() => { loadDashboardData(); }, []);
+  // Re-run when the role changes (the session is refreshed after sign-in), so a
+  // role that gains or loses Orders gets the right dashboard without a reload.
+  useEffect(() => { loadDashboardData(canSeeOrders); }, [canSeeOrders]);
 
-  const loadDashboardData = async () => {
+  const loadDashboardData = async (withOrders) => {
     try {
       setLoading(true);
       const [dashStats, orders, products] = await Promise.all([
         apiService.admin.getDashboardStats(),
-        apiService.admin.getOrders(),
+        withOrders ? apiService.admin.getOrders() : Promise.resolve([]),
         apiService.admin.getProducts(),
       ]);
       setStats(dashStats);
@@ -144,24 +154,40 @@ const AdminDashboard = () => {
       <Typography variant="h5" component="h1" fontWeight="bold" gutterBottom>Dashboard</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>Welcome back! Here's your store overview.</Typography>
 
+      {!isSuperAdmin(admin) && (
+        <Alert severity="info" icon={<Icon icon="mdi:shield-account-outline" />} sx={{ mb: 3 }}>
+          You are signed in as <strong>{getRoleLabel(admin?.role)}</strong>. This dashboard shows the
+          areas your role can open.
+        </Alert>
+      )}
+
       {/* Primary Stats */}
       <Grid container spacing={3}>
+        {canOpen("/admin/payments") && (
         <Grid item xs={12} sm={6} lg={3}>
           <StatCard title="Total Revenue" value={fc(stats.totalRevenue)} icon="mdi:currency-inr" tone="primary" subtitle="All time" onClick={() => navigate("/admin/payments")} />
         </Grid>
+        )}
+        {canOpen("/admin/orders") && (
         <Grid item xs={12} sm={6} lg={3}>
           <StatCard title="Total Orders" value={stats.totalOrders} icon="mdi:shopping-outline" tone="success" subtitle={`${stats.pendingOrders} pending`} onClick={() => navigate("/admin/orders")} />
         </Grid>
+        )}
+        {canOpen("/admin/products") && (
         <Grid item xs={12} sm={6} lg={3}>
           <StatCard title="Total Products" value={stats.totalProducts} icon="mdi:package-variant" tone="secondary" subtitle={stats.lowStockProducts > 0 ? `${stats.lowStockProducts} low stock` : "All in stock"} onClick={() => navigate("/admin/products")} />
         </Grid>
+        )}
+        {canOpen("/admin/users") && (
         <Grid item xs={12} sm={6} lg={3}>
           <StatCard title="Total Users" value={stats.totalUsers} icon="mdi:account-group-outline" tone="info" onClick={() => navigate("/admin/users")} />
         </Grid>
+        )}
       </Grid>
 
       {/* Secondary Stats */}
       <Grid container spacing={3} sx={{ mt: 0 }}>
+        {canOpen("/admin/orders") && (
         <Grid item xs={6} sm={3}>
           <Paper elevation={0} sx={(theme) => ({ p: 2, border: "1px solid", borderColor: "divider", cursor: "pointer", "&:hover": { borderColor: theme.palette.warning.main } })} onClick={() => navigate("/admin/orders")}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -170,6 +196,8 @@ const AdminDashboard = () => {
             </Box>
           </Paper>
         </Grid>
+        )}
+        {canOpen("/admin/returns") && (
         <Grid item xs={6} sm={3}>
           <Paper elevation={0} sx={(theme) => ({ p: 2, border: "1px solid", borderColor: "divider", cursor: "pointer", "&:hover": { borderColor: theme.palette.error.main } })} onClick={() => navigate("/admin/returns")}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -178,6 +206,8 @@ const AdminDashboard = () => {
             </Box>
           </Paper>
         </Grid>
+        )}
+        {canOpen("/admin/products") && (
         <Grid item xs={6} sm={3}>
           <Paper elevation={0} sx={(theme) => ({ p: 2, border: "1px solid", borderColor: "divider", cursor: "pointer", "&:hover": { borderColor: theme.palette.warning.main } })} onClick={() => navigate("/admin/products")}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -186,6 +216,8 @@ const AdminDashboard = () => {
             </Box>
           </Paper>
         </Grid>
+        )}
+        {canOpen("/admin/coupons") && (
         <Grid item xs={6} sm={3}>
           <Paper elevation={0} sx={(theme) => ({ p: 2, border: "1px solid", borderColor: "divider", cursor: "pointer", "&:hover": { borderColor: theme.palette.secondary.main } })} onClick={() => navigate("/admin/coupons")}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
@@ -194,6 +226,7 @@ const AdminDashboard = () => {
             </Box>
           </Paper>
         </Grid>
+        )}
       </Grid>
 
       {/* Storefront content — the collections Prompt 34 made editable. Each tile
@@ -229,7 +262,7 @@ const AdminDashboard = () => {
             tone: "warning",
             path: "/admin/products",
           },
-        ].map((tile) => (
+        ].filter((tile) => canOpen(tile.path)).map((tile) => (
           <Grid item xs={6} sm={3} key={tile.label}>
             <Paper
               elevation={0}
@@ -253,7 +286,8 @@ const AdminDashboard = () => {
       {/* Tables */}
       <Grid container spacing={3} sx={{ mt: 0 }}>
         {/* Recent Orders */}
-        <Grid item xs={12} lg={7}>
+        {canOpen("/admin/orders") && (
+        <Grid item xs={12} lg={canOpen("/admin/products") ? 7 : 12}>
           <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
             <Box sx={{ p: 2.5, borderBottom: "1px solid", borderColor: "divider", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Typography variant="h6" component="h2" fontWeight="bold">Recent Orders</Typography>
@@ -306,9 +340,11 @@ const AdminDashboard = () => {
             </TableContainer>
           </Paper>
         </Grid>
+        )}
 
         {/* Low Stock Alert */}
-        <Grid item xs={12} lg={5}>
+        {canOpen("/admin/products") && (
+        <Grid item xs={12} lg={canOpen("/admin/orders") ? 5 : 12}>
           <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
             <Box sx={{ p: 2.5, borderBottom: "1px solid", borderColor: "divider", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Typography variant="h6" component="h2" fontWeight="bold">Low Stock Alert</Typography>
@@ -342,6 +378,7 @@ const AdminDashboard = () => {
             </Box>
           </Paper>
         </Grid>
+        )}
       </Grid>
 
       {/* Quick Links */}
@@ -357,7 +394,7 @@ const AdminDashboard = () => {
             { label: "View Returns", icon: "mdi:backup-restore", path: "/admin/returns" },
             { label: "Edit Home Hero", icon: "mdi:view-carousel-outline", path: "/admin/hero-section" },
             { label: "Manage Content", icon: "mdi:text-box-edit-outline", path: "/admin/content" },
-          ].map((qa) => (
+          ].filter((qa) => canOpen(qa.path)).map((qa) => (
             <Button
               key={qa.label} variant="outlined" size="small"
               startIcon={<Icon icon={qa.icon} />}

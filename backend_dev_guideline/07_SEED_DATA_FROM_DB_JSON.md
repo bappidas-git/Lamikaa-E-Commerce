@@ -8,6 +8,19 @@ copied into MySQL.
 `db.json` also contains **test activity** — throw-away customers, orders, payments and
 100 %-off coupons. That must **not** reach production.
 
+> **Hand-over folder.** If you were given `guidelines_to_share/` rather than the repository, you
+> do not have the raw `db.json` (it contains test customers' personal details and plain-text
+> passwords). You have instead:
+>
+> - `seed/db.seed.json` — the collections marked ✅ below, exactly as they are in `db.json`,
+>   plus the `SAMPLE10` coupon and the two sample reviews for staging. **This is the file your
+>   importer reads.** Wherever this document says `db.json`, use it.
+> - `seed/db.examples_anonymised.json` — the ❌ collections (users, orders, payments, refunds,
+>   wallet, returns, wishlist, leads, admins) with every personal field replaced. It is there
+>   so you can see the exact shape of those records. **Never import it.**
+>
+> `seed/README.md` lists precisely what was removed or changed.
+
 ## 1. What to import and what to leave behind
 
 | Collection in `db.json` | Rows | → Table | Production | Staging |

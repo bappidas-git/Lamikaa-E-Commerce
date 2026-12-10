@@ -42,6 +42,8 @@ import {
 import useAdminBodyClass from "../../hooks/useAdminBodyClass";
 import apiService from "../../services/api";
 import Swal from "sweetalert2";
+import { can, canAccessPath, getRoleLabel, moduleForPath, ADMIN_MODULES } from "../../utils/adminRoles";
+import ChangePasswordDialog from "./ChangePasswordDialog";
 
 // The same <Logo> the storefront renders, so the drawer paints from cache. The
 // wordmark heads the permanent drawer; the temporary (mobile) drawer takes the
@@ -227,6 +229,25 @@ const AdminLayout = () => {
   const [notificationLoading, setNotificationLoading] = useState(false);
   const [clearedNotifications, setClearedNotifications] = useState([]);
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+
+  // ROLES (Settings > Admin Users). The sidebar lists only the screens this
+  // admin's role includes, the bell only asks for what the role may read, and a
+  // screen opened by URL that the role does not include shows a notice instead
+  // of the screen. The API enforces the same table — this is so nobody is shown
+  // a door that will not open.
+  const canSeeOrders = can(admin, "orders");
+  const canSeeLeads = can(admin, "leads");
+  const visibleMenuItems = menuItems.filter((item, index) => {
+    if (!item.isSection) return canAccessPath(admin, item.path);
+    // A group label stays only while something under it is still listed.
+    for (let i = index + 1; i < menuItems.length && !menuItems[i].isSection; i += 1) {
+      if (canAccessPath(admin, menuItems[i].path)) return true;
+    }
+    return false;
+  });
+  const screenAllowed = canAccessPath(admin, location.pathname);
+  const blockedModule = ADMIN_MODULES.find((m) => m.key === moduleForPath(location.pathname));
 
   // Get visible notifications (excluding cleared ones)
   const visibleNotifications = notifications.filter(
@@ -272,7 +293,7 @@ const AdminLayout = () => {
 
       // Fetch new/pending orders
       try {
-        const orders = await apiService.admin.getOrders();
+        const orders = canSeeOrders ? await apiService.admin.getOrders() : [];
         // Orders awaiting fulfillment (legacy `status` kept as a fallback).
         const newOrders = orders.filter(
           (order) =>
@@ -297,7 +318,7 @@ const AdminLayout = () => {
 
       // Fetch new leads
       try {
-        const leads = await apiService.admin.getLeads();
+        const leads = canSeeLeads ? await apiService.admin.getLeads() : [];
         const newLeads = leads.filter((lead) => lead.status === "new");
         newLeads.forEach((lead) => {
           notificationItems.push({
@@ -322,7 +343,7 @@ const AdminLayout = () => {
     } finally {
       if (isMountedRef.current) setNotificationLoading(false);
     }
-  }, []);
+  }, [canSeeOrders, canSeeLeads]);
 
   // Fetch notifications (new orders + leads), then poll every 30s while authed.
   useEffect(() => {
@@ -472,7 +493,7 @@ const AdminLayout = () => {
 
       {/* Navigation Menu */}
       <List sx={{ flex: 1, px: 1, py: 1, overflowY: "auto" }}>
-        {menuItems.map((item, index) => {
+        {visibleMenuItems.map((item, index) => {
           if (item.isSection) {
             return (
               /* A DIRECT CHILD OF THE <ul> HAS TO BE AN <li> (Prompt 38).
@@ -1046,11 +1067,28 @@ const AdminLayout = () => {
               <Typography variant="subtitle2" fontWeight="bold">
                 {admin?.firstName} {admin?.lastName}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="text.secondary" display="block">
                 {admin?.email}
               </Typography>
+              <Chip
+                label={getRoleLabel(admin?.role)}
+                size="small"
+                variant="outlined"
+                sx={{ mt: 1, height: 22, fontSize: "0.7rem", fontWeight: 600 }}
+              />
             </Box>
             <Divider />
+            <MenuItem
+              onClick={() => {
+                handleMenuClose();
+                setPasswordDialogOpen(true);
+              }}
+            >
+              <ListItemIcon>
+                <Icon icon="mdi:lock-reset" style={{ fontSize: 20 }} />
+              </ListItemIcon>
+              Change Password
+            </MenuItem>
             <MenuItem onClick={handleLogout}>
               <ListItemIcon>
                 <Icon icon="mdi:logout" style={{ fontSize: 20 }} />
@@ -1058,6 +1096,10 @@ const AdminLayout = () => {
               Logout
             </MenuItem>
           </Menu>
+          <ChangePasswordDialog
+            open={passwordDialogOpen}
+            onClose={() => setPasswordDialogOpen(false)}
+          />
         </Toolbar>
       </AppBar>
 
@@ -1138,7 +1180,40 @@ const AdminLayout = () => {
       >
         <Toolbar />
         <Box sx={{ p: { xs: 2, md: 3 } }}>
-          <Outlet />
+          {screenAllowed ? (
+            <Outlet />
+          ) : (
+            /* Reached by URL or an old bookmark: the role does not include this
+               screen, so its requests would all be refused. Say so plainly. */
+            <Box
+              role="alert"
+              sx={{
+                maxWidth: 520,
+                mx: "auto",
+                mt: { xs: 4, md: 8 },
+                p: 4,
+                textAlign: "center",
+                border: "1px solid",
+                borderColor: "divider",
+                borderRadius: 1,
+                bgcolor: "background.paper",
+              }}
+            >
+              <Box sx={{ color: "text.disabled", mb: 1 }}>
+                <Icon icon="mdi:shield-lock-outline" style={{ fontSize: 48 }} />
+              </Box>
+              <Typography variant="h6" component="h1" fontWeight="bold" gutterBottom>
+                You don't have access to {blockedModule?.label || "this screen"}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Your role ({getRoleLabel(admin?.role)}) does not include this part of the admin
+                panel. Ask a Super Admin if you need it.
+              </Typography>
+              <Button variant="contained" onClick={() => navigate("/admin/dashboard")}>
+                Go to Dashboard
+              </Button>
+            </Box>
+          )}
         </Box>
       </Box>
     </Box>

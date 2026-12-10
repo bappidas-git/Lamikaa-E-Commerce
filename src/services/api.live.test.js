@@ -8,7 +8,7 @@
 // It WRITES to the real database: it registers a throwaway customer, places and
 // then cancels/returns orders, and creates + deletes admin records (product,
 // category, coupon, shipping method, review, announcement, ritual, concern, FAQ,
-// leads). Every record it
+// leads, an admin user). Every record it
 // creates is tagged "LIVE-TEST" and removed again where the API allows it; the
 // orders and the throwaway customer cannot be deleted through the API, so they
 // are left cancelled / deactivated.
@@ -975,6 +975,153 @@ live("Live API — " + BASE_URL, () => {
     expect(await apiService.admin.reorderFaqs(order, adminRows)).toBeTruthy();
     await apiService.admin.deleteFaq(created.id);
     expect((await apiService.admin.getFaqs()).some((f) => f.id === created.id)).toBe(false);
+  });
+
+  // ─────────────── admin users (Settings > Admin Users) ───────────────
+  // The contract is Admin_Users_API_Guideline.md. LIVE_ADMIN_EMAIL must be a
+  // SUPER ADMIN: only that role may manage admin users. The throwaway admin
+  // user created here is deleted again, whatever happens in between.
+  test("admin users: me → create → list → update → role enforcement → own password → revocation → delete", async () => {
+    const superToken = sessionStorage.getItem("adminToken");
+    const email = `live-admin-${STAMP.toLowerCase()}@example.com`;
+    const FIRST_PASSWORD = "LiveAdmin@2026";
+    const OWN_PASSWORD = "LiveAdmin@2027";
+    const RESET_PASSWORD = "LiveAdmin@2028";
+    const draft = {
+      firstName: "Live",
+      lastName: TAG,
+      email: email.toUpperCase(), // stored folded to lower case
+      phone: "+919999900001",
+      role: "support_agent",
+      isActive: true,
+      password: FIRST_PASSWORD,
+      confirmPassword: FIRST_PASSWORD,
+    };
+    let created = null;
+    try {
+      // GET /admin/auth/me — who the token belongs to, with the new fields.
+      const me = await apiService.admin.getCurrentAdmin();
+      expect(me.email).toBe(ADMIN.email.toLowerCase());
+      expect(me.role).toBe("super_admin");
+      expect(me.isActive).toBe(true);
+      expect(me).toHaveProperty("phone");
+      expect(me).toHaveProperty("lastLoginAt");
+      expect(me).not.toHaveProperty("password");
+
+      // POST /admin/admin-users
+      created = await apiService.admin.createAdminUser(draft);
+      expect(typeof created.id).toBe("number");
+      expect(created).toMatchObject({
+        email,
+        firstName: "Live",
+        lastName: TAG,
+        phone: "+919999900001",
+        role: "support_agent",
+        isActive: true,
+        lastLoginAt: null,
+      });
+      expect(created.createdAt).toEqual(expect.any(String));
+      expect(created).not.toHaveProperty("password");
+
+      // Refusals: duplicate email (any capitalisation), unknown role, weak password.
+      const duplicate = await expectRejected(apiService.admin.createAdminUser(draft), [422]);
+      expect(getErrorMessage(duplicate)).toMatch(/already exists/i);
+      expect(duplicate.response.data.errors).toHaveProperty("email");
+      const other = { ...draft, email: `live-admin-b-${STAMP.toLowerCase()}@example.com` };
+      await expectRejected(apiService.admin.createAdminUser({ ...other, role: "wizard" }), [422]);
+      await expectRejected(
+        apiService.admin.createAdminUser({ ...other, password: "short", confirmPassword: "short" }),
+        [422]
+      );
+
+      // GET /admin/admin-users — full array, no passwords.
+      const rows = await apiService.admin.getAdminUsers();
+      expect(rows.some((r) => r.id === created.id)).toBe(true);
+      expect(rows.some((r) => r.id === me.id)).toBe(true);
+      rows.forEach((r) => expect(r).not.toHaveProperty("password"));
+
+      // PATCH merges: one field sent, the rest untouched.
+      const renamed = await apiService.admin.updateAdminUser(created.id, { firstName: "Renamed" });
+      expect(renamed).toMatchObject({ id: created.id, firstName: "Renamed", lastName: TAG, role: "support_agent", email });
+
+      // Nobody reduces their own access.
+      await expectRejected(apiService.admin.updateAdminUser(me.id, { role: "store_manager" }), [422]);
+      await expectRejected(apiService.admin.updateAdminUser(me.id, { isActive: false }), [422]);
+      await expectRejected(apiService.admin.deleteAdminUser(me.id), [422]);
+      await expectRejected(apiService.admin.updateAdminUser(99999999, { firstName: "x" }), [404]);
+
+      // The new user signs in and is held to the role (Support Agent).
+      const agent = await apiService.admin.login({ email, password: FIRST_PASSWORD });
+      expect(agent).toMatchObject({ id: created.id, role: "support_agent" });
+      const agentToken = sessionStorage.getItem("adminToken");
+      expect(agentToken).not.toBe(superToken);
+      expect((await apiService.admin.getCurrentAdmin()).lastLoginAt).toEqual(expect.any(String));
+      expect(Array.isArray(await apiService.admin.getOrders())).toBe(true); // in the role
+      expect(Array.isArray(await apiService.admin.getLeads())).toBe(true); // in the role
+      expect(Array.isArray(await apiService.admin.getProducts())).toBe(true); // shared read
+      expect(await apiService.admin.getDashboardStats()).toMatchObject({ totalRevenue: 0, activeCoupons: 0 }); // masked
+      const denied = await expectRejected(apiService.admin.getAdminUsers(), [403]); // Super Admin only
+      expect(getErrorMessage(denied)).toBeTruthy();
+      await expectRejected(apiService.admin.getPayments(), [403]); // not in the role
+      await expectRejected(apiService.admin.getReviews(), [403]); // not in the role
+      await expectRejected(apiService.admin.updateSettings("social", {}), [403]); // write outside the role
+      // A 403 is an answer, not a sign-out.
+      expect(sessionStorage.getItem("adminToken")).toBe(agentToken);
+
+      // PUT /admin/auth/password — wrong current password is 422, never 401.
+      await expectRejected(
+        apiService.admin.changeOwnPassword({
+          currentPassword: "not-the-password",
+          newPassword: OWN_PASSWORD,
+          confirmPassword: OWN_PASSWORD,
+        }),
+        [422]
+      );
+      expect(sessionStorage.getItem("adminToken")).toBe(agentToken);
+      await apiService.admin.changeOwnPassword({
+        currentPassword: FIRST_PASSWORD,
+        newPassword: OWN_PASSWORD,
+        confirmPassword: OWN_PASSWORD,
+      });
+      // The token that made the change keeps working.
+      expect(Array.isArray(await apiService.admin.getOrders())).toBe(true);
+
+      // Back as the Super Admin: a role change signs the other person out…
+      sessionStorage.setItem("adminToken", superToken);
+      const moved = await apiService.admin.updateAdminUser(created.id, { role: "catalog_manager" });
+      expect(moved.role).toBe("catalog_manager");
+      sessionStorage.setItem("adminToken", agentToken);
+      await expectRejected(apiService.admin.getProducts(), [401]);
+      sessionStorage.setItem("adminToken", superToken);
+
+      // …a password reset replaces the password they chose…
+      expect(
+        await apiService.admin.setAdminUserPassword(created.id, {
+          password: RESET_PASSWORD,
+          confirmPassword: RESET_PASSWORD,
+        })
+      ).toBeTruthy();
+      await expectRejected(api.post("/admin/auth/login", { email, password: OWN_PASSWORD }), [401]);
+
+      // …and a deactivated account cannot sign in at all.
+      const off = await apiService.admin.updateAdminUser(created.id, { isActive: false });
+      expect(off.isActive).toBe(false);
+      await expectRejected(api.post("/admin/auth/login", { email, password: RESET_PASSWORD }), [403]);
+
+      // DELETE /admin/admin-users/{id}
+      expect(await apiService.admin.deleteAdminUser(created.id)).toBeTruthy();
+      const deletedId = created.id;
+      created = null;
+      expect((await apiService.admin.getAdminUsers()).some((r) => r.id === deletedId)).toBe(false);
+      await expectRejected(apiService.admin.deleteAdminUser(deletedId), [404]);
+    } finally {
+      // Whatever failed above, the rest of the run needs the Super Admin's token
+      // back, and the throwaway admin user must not be left behind.
+      sessionStorage.setItem("adminToken", superToken);
+      if (created) {
+        try { await apiService.admin.deleteAdminUser(created.id); } catch { /* reported by the failed assertion above */ }
+      }
+    }
   });
 
   test("shiprocket endpoints are wired but not implemented on the backend (documented)", async () => {

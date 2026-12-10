@@ -39,7 +39,20 @@ what the API lets it delete; the three orders (cancelled / returned) and the cus
 
 ### 1.3 Running it
 
-From the **frontend** project root (Node 18+; `npm install` once):
+**Without the frontend repository (hand-over folder):** use `acceptance_suite/`. It runs this
+same test file, with the same `api.js`, and needs only Node 18+:
+
+```bash
+cd acceptance_suite
+npm install
+cp .env.example .env        # then edit .env: staging API URL + staging admin login
+npm run test:live
+```
+
+It works the same on Windows, macOS and Linux, and refuses to run against the production
+host. Details are in `acceptance_suite/README.md`.
+
+**With the frontend repository:** from the project root (Node 18+; `npm install` once):
 
 ```bash
 REACT_APP_API_URL=https://staging-core.lamikanaturals.com/api/v1 \

@@ -1,0 +1,1513 @@
+{
+  "_readme": "SHAPE REFERENCE ONLY — never import this file. Every name, e-mail address, phone number, postal address, password and free-text note has been replaced. Ids, amounts, statuses, timestamps and the links between records are real, so the cascades described in 06_BUSINESS_RULES.md can be followed from one record to the next.",
+  "admins": [
+    {
+      "id": 1,
+      "email": "admin1@example.com",
+      "password": "<never stored in plain text — hash on the server>",
+      "firstName": "Store",
+      "lastName": "Admin",
+      "role": "super_admin",
+      "isActive": true,
+      "createdAt": "2026-09-06T00:00:00.000Z"
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "email": "customer1@example.com",
+      "password": "<never stored in plain text — hash on the server>",
+      "firstName": "Sample",
+      "lastName": "Customer1",
+      "phone": "+910000000000",
+      "avatar": null,
+      "addresses": [
+        {
+          "id": 1,
+          "label": "Home",
+          "firstName": "Sample",
+          "lastName": "Customer1",
+          "phone": "+910000000000",
+          "addressLine1": "12 Sample Lane",
+          "addressLine2": "",
+          "city": "Guwahati",
+          "state": "Assam",
+          "postalCode": "781001",
+          "country": "India",
+          "isDefault": true
+        }
+      ],
+      "isActive": true,
+      "storeCredit": 390,
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "updatedAt": "2026-09-14T12:11:01.722Z"
+    },
+    {
+      "firstName": "Sample",
+      "lastName": "Customer2",
+      "email": "customer2@example.com",
+      "phone": "+910000000000",
+      "password": "<never stored in plain text — hash on the server>",
+      "avatar": null,
+      "addresses": [],
+      "isActive": true,
+      "createdAt": "2026-09-11T10:54:41.987Z",
+      "updatedAt": "2026-09-11T10:54:41.987Z",
+      "id": 2
+    },
+    {
+      "firstName": "Sample",
+      "lastName": "Customer3",
+      "email": "customer3@example.com",
+      "phone": "+910000000000",
+      "password": "<never stored in plain text — hash on the server>",
+      "avatar": null,
+      "addresses": [],
+      "isActive": true,
+      "createdAt": "2026-09-11T11:13:56.176Z",
+      "updatedAt": "2026-09-14T12:03:09.430Z",
+      "id": 3,
+      "storeCredit": 390
+    },
+    {
+      "firstName": "Sample",
+      "lastName": "Customer4",
+      "email": "customer4@example.com",
+      "phone": "+910000000000",
+      "password": "<never stored in plain text — hash on the server>",
+      "avatar": null,
+      "addresses": [],
+      "isActive": false,
+      "createdAt": "2026-09-14T11:44:34.018Z",
+      "updatedAt": "2026-10-03T20:09:28.474Z",
+      "id": 4
+    },
+    {
+      "firstName": "Sample",
+      "lastName": "Customer5",
+      "email": "customer5@example.com",
+      "phone": "+910000000000",
+      "password": "<never stored in plain text — hash on the server>",
+      "avatar": null,
+      "addresses": [],
+      "isActive": true,
+      "createdAt": "2026-10-03T20:25:10.780Z",
+      "updatedAt": "2026-10-03T21:07:17.830Z",
+      "id": 5
+    }
+  ],
+  "orders": [
+    {
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "storeCreditUsed": 0,
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shiprocketOrderId": null,
+      "notes": "",
+      "id": 1,
+      "orderNumber": "ORD-20260901-0001",
+      "userId": 1,
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1788670695/Black-Rice-Face-Wash-Cover.jpg",
+          "sku": "LK-BR-FW-001",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        },
+        {
+          "productId": 2,
+          "variantId": null,
+          "name": "Black Rice Goat Milk Soap",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1788670693/Black-Rice-Goat-Milk-Soap-Cover.jpg",
+          "sku": "LK-BR-GS-002",
+          "price": 90,
+          "quantity": 2,
+          "subtotal": 180
+        }
+      ],
+      "subtotal": 570,
+      "total": 570,
+      "amountPayable": 570,
+      "paymentStatus": "refunded",
+      "paymentMethod": "upi",
+      "fulfillmentStatus": "returned",
+      "shippingStatus": "delivered",
+      "trackingNumber": "LK-TRACK-0001",
+      "trackingUrl": "",
+      "deliveredAt": "2026-09-04T14:20:00.000Z",
+      "statusHistory": [
+        {
+          "at": "2026-09-01T10:15:00.000Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-01T10:16:00.000Z",
+          "by": "System",
+          "action": "Payment captured",
+          "note": "UPI via Razorpay"
+        },
+        {
+          "at": "2026-09-02T09:30:00.000Z",
+          "by": "Store Admin",
+          "action": "Fulfilled & shipped",
+          "note": "Tracking LK-TRACK-0001"
+        },
+        {
+          "at": "2026-09-04T14:20:00.000Z",
+          "by": "Store Admin",
+          "action": "Delivered"
+        },
+        {
+          "at": "2026-09-14T12:56:31.985Z",
+          "by": "Store Admin",
+          "action": "Refund initiated",
+          "note": "$570 via original payment — settlement pending"
+        },
+        {
+          "at": "2026-09-14T12:56:52.231Z",
+          "by": "Store Admin",
+          "action": "Refund completed",
+          "note": "$570 via original payment settled to customer"
+        },
+        {
+          "at": "2026-09-14T13:01:42.936Z",
+          "by": "Store Admin",
+          "action": "Return refund processed (RET-20260914-ILQE)",
+          "note": "$570 refunded"
+        }
+      ],
+      "createdAt": "2026-09-01T10:15:00.000Z",
+      "updatedAt": "2026-09-14T13:01:42.817Z",
+      "refundStatus": "completed",
+      "refundMethod": "original_payment",
+      "pendingRefund": null,
+      "refundedAmount": 570,
+      "refundCompletedAt": "2026-09-14T12:56:52.150Z"
+    },
+    {
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "storeCreditUsed": 0,
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shiprocketOrderId": null,
+      "notes": "",
+      "id": 2,
+      "orderNumber": "ORD-20260904-0002",
+      "userId": 1,
+      "items": [
+        {
+          "productId": 6,
+          "variantId": null,
+          "name": "Black Rice Exfoliating Face Scrub",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1788670694/Face-Scrub-Cover.jpg",
+          "sku": "LK-BR-SC-006",
+          "price": 349,
+          "quantity": 1,
+          "subtotal": 349
+        }
+      ],
+      "subtotal": 349,
+      "total": 349,
+      "amountPayable": 349,
+      "paymentStatus": "refunded",
+      "paymentMethod": "cod",
+      "fulfillmentStatus": "returned",
+      "shippingStatus": "shipped",
+      "trackingNumber": null,
+      "trackingUrl": null,
+      "statusHistory": [
+        {
+          "at": "2026-09-04T11:05:00.000Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-14T12:56:11.637Z",
+          "by": "Store Admin",
+          "action": "Fulfilled & shipped"
+        },
+        {
+          "at": "2026-10-03T15:26:12.602Z",
+          "by": "Store Admin",
+          "action": "Return refund processed (RET-20261003-XULK)",
+          "note": "$349 refunded"
+        }
+      ],
+      "createdAt": "2026-09-04T11:05:00.000Z",
+      "updatedAt": "2026-10-03T15:26:12.476Z"
+    },
+    {
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "storeCreditUsed": 0,
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer1",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "shiprocketOrderId": null,
+      "notes": "",
+      "id": 3,
+      "orderNumber": "ORD-20260903-0003",
+      "userId": 1,
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1788670695/Black-Rice-Face-Wash-Cover.jpg",
+          "sku": "LK-BR-FW-001",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        }
+      ],
+      "subtotal": 390,
+      "total": 390,
+      "amountPayable": 390,
+      "paymentStatus": "refunded",
+      "paymentMethod": "card",
+      "fulfillmentStatus": "cancelled",
+      "shippingStatus": "pending",
+      "trackingNumber": "",
+      "trackingUrl": "",
+      "cancelledAt": "2026-09-03T12:00:00.000Z",
+      "cancelReason": "Sample cancellation reason",
+      "refundStatus": "completed",
+      "refundMethod": "store_credit",
+      "pendingRefund": null,
+      "refundedAmount": 390,
+      "refundCompletedAt": "2026-09-03T12:30:00.000Z",
+      "statusHistory": [
+        {
+          "at": "2026-09-03T08:40:00.000Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-03T08:41:00.000Z",
+          "by": "System",
+          "action": "Payment captured",
+          "note": "Card via Razorpay"
+        },
+        {
+          "at": "2026-09-03T12:00:00.000Z",
+          "by": "Store Admin",
+          "action": "Order cancelled",
+          "note": "Customer changed their mind"
+        },
+        {
+          "at": "2026-09-03T12:01:00.000Z",
+          "by": "Store Admin",
+          "action": "Refund initiated",
+          "note": "₹390 via store credit — settlement pending"
+        },
+        {
+          "at": "2026-09-03T12:30:00.000Z",
+          "by": "Store Admin",
+          "action": "Refund completed",
+          "note": "₹390 via store credit settled to customer"
+        }
+      ],
+      "createdAt": "2026-09-03T08:40:00.000Z",
+      "updatedAt": "2026-09-03T12:30:00.000Z"
+    },
+    {
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080354/black_rice_facewash_v1.png",
+          "sku": "",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        }
+      ],
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer3",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer3",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "subtotal": 390,
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "codFee": 0,
+      "total": 390,
+      "storeCreditUsed": 0,
+      "amountPayable": 390,
+      "paymentMethod": "cod",
+      "paymentStatus": "refunded",
+      "fulfillmentStatus": "cancelled",
+      "shippingStatus": "recalled",
+      "trackingNumber": null,
+      "notes": "",
+      "userId": 3,
+      "orderNumber": "ORD-MTWV5I8V-O93P",
+      "shiprocketOrderId": null,
+      "createdAt": "2026-09-11T11:19:00.511Z",
+      "updatedAt": "2026-09-14T12:03:09.117Z",
+      "statusHistory": [
+        {
+          "at": "2026-09-11T11:19:00.512Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-11T11:26:23.505Z",
+          "by": "Store Admin",
+          "action": "Fulfilled & shipped"
+        },
+        {
+          "at": "2026-09-11T11:26:33.385Z",
+          "by": "Store Admin",
+          "action": "Payment marked as paid"
+        },
+        {
+          "at": "2026-09-14T12:03:00.788Z",
+          "by": "Store Admin",
+          "action": "Order cancelled",
+          "note": "tysf"
+        },
+        {
+          "at": "2026-09-14T12:03:00.789Z",
+          "by": "Store Admin",
+          "action": "Shipment recall initiated",
+          "note": "Return tracking 254212"
+        },
+        {
+          "at": "2026-09-14T12:03:00.806Z",
+          "by": "Store Admin",
+          "action": "Refund initiated",
+          "note": "$390 via store credit — settlement pending"
+        },
+        {
+          "at": "2026-09-14T12:03:09.208Z",
+          "by": "Store Admin",
+          "action": "Refund completed",
+          "note": "$390 via store credit settled to customer"
+        }
+      ],
+      "id": 4,
+      "trackingUrl": null,
+      "cancelReason": "Sample cancellation reason",
+      "cancelledAt": "2026-09-14T12:03:00.788Z",
+      "recall": {
+        "trackingNumber": "254212",
+        "trackingUrl": null,
+        "carrier": null,
+        "scheduledAt": "2026-09-14T12:03:00.788Z",
+        "by": "Store Admin"
+      },
+      "refundStatus": "completed",
+      "refundMethod": "store_credit",
+      "pendingRefund": null,
+      "refundedAmount": 390,
+      "refundCompletedAt": "2026-09-14T12:03:09.117Z"
+    },
+    {
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080354/black_rice_facewash_v1.png",
+          "sku": "",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        }
+      ],
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer4",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer4",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "subtotal": 390,
+      "discountAmount": 39,
+      "couponCode": "SAMPLE10",
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "codFee": 0,
+      "total": 351,
+      "storeCreditUsed": 0,
+      "amountPayable": 351,
+      "paymentMethod": "cod",
+      "paymentStatus": "voided",
+      "fulfillmentStatus": "cancelled",
+      "shippingStatus": "recalled",
+      "trackingNumber": null,
+      "notes": "",
+      "userId": 4,
+      "orderNumber": "ORD-MU16EXY9-K0OE",
+      "shiprocketOrderId": null,
+      "createdAt": "2026-09-14T11:45:21.249Z",
+      "updatedAt": "2026-09-14T12:01:23.415Z",
+      "statusHistory": [
+        {
+          "at": "2026-09-14T11:45:21.250Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-14T12:01:04.566Z",
+          "by": "Store Admin",
+          "action": "Fulfilled & shipped"
+        },
+        {
+          "at": "2026-09-14T12:01:23.415Z",
+          "by": "Store Admin",
+          "action": "Order cancelled",
+          "note": "bvbv"
+        },
+        {
+          "at": "2026-09-14T12:01:23.415Z",
+          "by": "Store Admin",
+          "action": "Shipment recall initiated",
+          "note": "Parcel recalled to warehouse"
+        },
+        {
+          "at": "2026-09-14T12:01:23.415Z",
+          "by": "Store Admin",
+          "action": "Payment voided",
+          "note": "Cash on delivery not collected"
+        },
+        {
+          "at": "2026-09-14T12:01:23.564Z",
+          "by": "Store Admin",
+          "action": "Coupon usage restored",
+          "note": "SAMPLE10 freed for reuse"
+        }
+      ],
+      "id": 5,
+      "trackingUrl": null,
+      "cancelReason": "Sample cancellation reason",
+      "cancelledAt": "2026-09-14T12:01:23.415Z",
+      "recall": {
+        "trackingNumber": null,
+        "trackingUrl": null,
+        "carrier": null,
+        "scheduledAt": "2026-09-14T12:01:23.415Z",
+        "by": "Store Admin"
+      },
+      "couponRestored": true
+    },
+    {
+      "items": [
+        {
+          "productId": 3,
+          "variantId": null,
+          "name": "Black Rice Body Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080336/black_rice_body_wash_v2.png",
+          "sku": "",
+          "price": 500,
+          "quantity": 1,
+          "subtotal": 500
+        }
+      ],
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer4",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer4",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "subtotal": 500,
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "codFee": 0,
+      "total": 500,
+      "storeCreditUsed": 0,
+      "amountPayable": 500,
+      "paymentMethod": "wallet",
+      "paymentStatus": "refunded",
+      "fulfillmentStatus": "fulfilled",
+      "shippingStatus": "shipped",
+      "trackingNumber": null,
+      "notes": "",
+      "userId": 4,
+      "orderNumber": "ORD-MU17MTK8-YJJO",
+      "shiprocketOrderId": null,
+      "createdAt": "2026-09-14T12:19:28.424Z",
+      "updatedAt": "2026-09-14T12:55:59.217Z",
+      "statusHistory": [
+        {
+          "at": "2026-09-14T12:19:28.425Z",
+          "by": "Customer",
+          "action": "Order placed"
+        },
+        {
+          "at": "2026-09-14T12:19:56.913Z",
+          "by": "Store Admin",
+          "action": "Fulfilled & shipped"
+        },
+        {
+          "at": "2026-09-14T12:20:04.302Z",
+          "by": "Store Admin",
+          "action": "Tracking updated"
+        },
+        {
+          "at": "2026-09-14T12:20:12.459Z",
+          "by": "Store Admin",
+          "action": "Marked delivered"
+        },
+        {
+          "at": "2026-09-14T12:20:45.559Z",
+          "by": "Store Admin",
+          "action": "Refund initiated",
+          "note": "$500 via original payment · ref vnvh — settlement pending"
+        },
+        {
+          "at": "2026-09-14T12:21:54.368Z",
+          "by": "Store Admin",
+          "action": "Refund completed",
+          "note": "$500 via original payment settled to customer"
+        },
+        {
+          "at": "2026-09-14T12:55:59.251Z",
+          "by": "Store Admin",
+          "action": "Tracking updated"
+        }
+      ],
+      "id": 6,
+      "trackingUrl": null,
+      "deliveredAt": "2026-09-14T12:20:12.426Z",
+      "refundStatus": "completed",
+      "refundMethod": "original_payment",
+      "pendingRefund": null,
+      "refundedAmount": 500,
+      "refundCompletedAt": "2026-09-14T12:21:54.292Z"
+    },
+    {
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash ultimate",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789139042/lamikaa_face_wash_2000x2000_final.png",
+          "sku": "",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        }
+      ],
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer5",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer5",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "subtotal": 390,
+      "discountAmount": 390,
+      "couponCode": "101010",
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "codFee": 0,
+      "total": 0,
+      "storeCreditUsed": 0,
+      "amountPayable": 0,
+      "paymentMethod": "card",
+      "paymentStatus": "paid",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingStatus": "pending",
+      "trackingNumber": null,
+      "notes": "",
+      "userId": 5,
+      "orderNumber": "ORD-MUSUF7GM-QZMT",
+      "shiprocketOrderId": null,
+      "createdAt": "2026-10-03T20:27:11.110Z",
+      "updatedAt": "2026-10-03T20:27:11.110Z",
+      "statusHistory": [
+        {
+          "at": "2026-10-03T20:27:11.111Z",
+          "by": "Customer",
+          "action": "Order placed"
+        }
+      ],
+      "id": 7
+    },
+    {
+      "items": [
+        {
+          "productId": 2,
+          "variantId": null,
+          "name": "Black Rice Goat Milk Soap",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080354/black_rice_goat_milk_soap_v3.png",
+          "sku": "",
+          "price": 900,
+          "quantity": 1,
+          "subtotal": 900
+        },
+        {
+          "productId": 3,
+          "variantId": null,
+          "name": "Black Rice Body Wash",
+          "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080336/black_rice_body_wash_v2.png",
+          "sku": "",
+          "price": 500,
+          "quantity": 2,
+          "subtotal": 1000
+        }
+      ],
+      "shippingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer5",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "billingAddress": {
+        "firstName": "Sample",
+        "lastName": "Customer5",
+        "phone": "+910000000000",
+        "addressLine1": "12 Sample Lane",
+        "addressLine2": "",
+        "city": "Guwahati",
+        "state": "Assam",
+        "postalCode": "781001",
+        "country": "India"
+      },
+      "subtotal": 1900,
+      "discountAmount": 0,
+      "couponCode": null,
+      "shippingAmount": 0,
+      "taxAmount": 0,
+      "codFee": 40,
+      "total": 1940,
+      "storeCreditUsed": 0,
+      "amountPayable": 1940,
+      "paymentMethod": "cod",
+      "paymentStatus": "pending",
+      "fulfillmentStatus": "unfulfilled",
+      "shippingStatus": "pending",
+      "trackingNumber": null,
+      "notes": "",
+      "userId": 5,
+      "orderNumber": "ORD-MUSVVKFF-6ER9",
+      "shiprocketOrderId": null,
+      "createdAt": "2026-10-03T21:07:54.027Z",
+      "updatedAt": "2026-10-03T21:07:54.027Z",
+      "statusHistory": [
+        {
+          "at": "2026-10-03T21:07:54.027Z",
+          "by": "Customer",
+          "action": "Order placed"
+        }
+      ],
+      "id": 8
+    }
+  ],
+  "payments": [
+    {
+      "id": 1,
+      "orderId": 1,
+      "orderNumber": "ORD-20260901-0001",
+      "userId": 1,
+      "amount": 570,
+      "currency": "INR",
+      "paymentMethod": "upi",
+      "gateway": "razorpay",
+      "transactionId": "pay_SEED0001",
+      "gatewayOrderId": "order_SEED0001",
+      "status": "refunded",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-09-01T10:16:00.000Z",
+      "updatedAt": "2026-09-14T13:01:42.872Z",
+      "pendingRefund": null,
+      "refundAmount": 1140,
+      "refundReason": "Return RET-20260914-ILQE",
+      "refunds": [
+        {
+          "id": "ref_mu18ywutlfj9",
+          "amount": 570,
+          "reason": "Sample refund reason",
+          "at": "2026-09-14T12:56:52.181Z",
+          "by": "Store Admin"
+        },
+        {
+          "id": "ref_mu19555k9xrj",
+          "amount": 570,
+          "reason": "Return RET-20260914-ILQE",
+          "at": "2026-09-14T13:01:42.872Z",
+          "by": "Store Admin"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "orderId": 2,
+      "orderNumber": "ORD-20260904-0002",
+      "userId": 1,
+      "amount": 349,
+      "currency": "INR",
+      "paymentMethod": "cod",
+      "gateway": "cod",
+      "transactionId": null,
+      "gatewayOrderId": null,
+      "status": "refunded",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-09-04T11:05:00.000Z",
+      "updatedAt": "2026-10-03T15:26:12.546Z",
+      "refundAmount": 349,
+      "refundReason": "Return RET-20261003-XULK",
+      "refunds": [
+        {
+          "id": "ref_musjo5duz5ys",
+          "amount": 349,
+          "reason": "Return RET-20261003-XULK",
+          "at": "2026-10-03T15:26:12.546Z",
+          "by": "Store Admin"
+        }
+      ],
+      "pendingRefund": null
+    },
+    {
+      "id": 3,
+      "orderId": 3,
+      "orderNumber": "ORD-20260903-0003",
+      "userId": 1,
+      "amount": 390,
+      "currency": "INR",
+      "paymentMethod": "card",
+      "gateway": "razorpay",
+      "transactionId": "pay_SEED0003",
+      "gatewayOrderId": "order_SEED0003",
+      "status": "refunded",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "refundAmount": 390,
+      "refundReason": "Sample refund reason",
+      "refunds": [
+        {
+          "id": "ref_seed0001",
+          "amount": 390,
+          "reason": "Sample refund reason",
+          "at": "2026-09-03T12:30:00.000Z",
+          "by": "Store Admin"
+        }
+      ],
+      "createdAt": "2026-09-03T08:41:00.000Z",
+      "updatedAt": "2026-09-03T12:30:00.000Z"
+    },
+    {
+      "orderId": 4,
+      "orderNumber": "ORD-MTWV5I8V-O93P",
+      "userId": 3,
+      "amount": 390,
+      "currency": "INR",
+      "paymentMethod": "cod",
+      "gateway": "cod",
+      "transactionId": null,
+      "gatewayOrderId": null,
+      "status": "refunded",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-09-11T11:19:00.560Z",
+      "updatedAt": "2026-09-14T12:03:09.156Z",
+      "id": 4,
+      "refundAmount": 390,
+      "refundReason": "Sample refund reason",
+      "refunds": [
+        {
+          "id": "ref_mu171tyczy7v",
+          "amount": 390,
+          "reason": "Sample refund reason",
+          "at": "2026-09-14T12:03:09.156Z",
+          "by": "Store Admin"
+        }
+      ],
+      "pendingRefund": null
+    },
+    {
+      "orderId": 5,
+      "orderNumber": "ORD-MU16EXY9-K0OE",
+      "userId": 4,
+      "amount": 351,
+      "currency": "INR",
+      "paymentMethod": "cod",
+      "gateway": "cod",
+      "transactionId": null,
+      "gatewayOrderId": null,
+      "status": "voided",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-09-14T11:45:21.302Z",
+      "updatedAt": "2026-09-14T12:01:23.460Z",
+      "id": 5,
+      "refundReason": "Sample refund reason"
+    },
+    {
+      "orderId": 6,
+      "orderNumber": "ORD-MU17MTK8-YJJO",
+      "userId": 4,
+      "amount": 500,
+      "currency": "INR",
+      "paymentMethod": "wallet",
+      "gateway": "razorpay",
+      "transactionId": "pay_MOCKMU17MTLO",
+      "gatewayOrderId": "order_MOCKMU17MTLO",
+      "status": "refunded",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-09-14T12:19:28.476Z",
+      "updatedAt": "2026-09-14T12:21:54.328Z",
+      "id": 6,
+      "pendingRefund": null,
+      "refundAmount": 500,
+      "refundReason": "Sample refund reason",
+      "refunds": [
+        {
+          "id": "ref_mu17py54d491",
+          "amount": 500,
+          "reason": "Sample refund reason",
+          "at": "2026-09-14T12:21:54.328Z",
+          "by": "Store Admin"
+        }
+      ]
+    },
+    {
+      "orderId": 7,
+      "orderNumber": "ORD-MUSUF7GM-QZMT",
+      "userId": 5,
+      "amount": 0,
+      "currency": "INR",
+      "paymentMethod": "card",
+      "gateway": "razorpay",
+      "transactionId": "pay_MOCKMUSUF7IJ",
+      "gatewayOrderId": "order_MOCKMUSUF7IJ",
+      "status": "captured",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-10-03T20:27:11.179Z",
+      "updatedAt": "2026-10-03T20:27:11.179Z",
+      "id": 7
+    },
+    {
+      "orderId": 8,
+      "orderNumber": "ORD-MUSVVKFF-6ER9",
+      "userId": 5,
+      "amount": 1940,
+      "currency": "INR",
+      "paymentMethod": "cod",
+      "gateway": "cod",
+      "transactionId": null,
+      "gatewayOrderId": null,
+      "status": "pending",
+      "storeCreditApplied": 0,
+      "gatewayResponse": {},
+      "createdAt": "2026-10-03T21:07:54.112Z",
+      "updatedAt": "2026-10-03T21:07:54.112Z",
+      "id": 8
+    }
+  ],
+  "refunds": [
+    {
+      "id": 1,
+      "refundNumber": "REF-20260903-C001",
+      "type": "order_cancellation",
+      "orderId": 3,
+      "orderNumber": "ORD-20260903-0003",
+      "returnId": null,
+      "returnNumber": null,
+      "paymentId": 3,
+      "amount": 390,
+      "method": "store_credit",
+      "reason": "Sample refund reason",
+      "reference": null,
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-09-03T12:01:00.000Z",
+      "settledAt": "2026-09-03T12:30:00.000Z",
+      "by": "Store Admin",
+      "createdAt": "2026-09-03T12:01:00.000Z",
+      "updatedAt": "2026-09-03T12:30:00.000Z"
+    },
+    {
+      "refundNumber": "REF-20260914-IBVL",
+      "type": "recall_refund",
+      "orderId": 4,
+      "orderNumber": "ORD-MTWV5I8V-O93P",
+      "returnId": null,
+      "returnNumber": null,
+      "paymentId": null,
+      "amount": 390,
+      "method": "store_credit",
+      "reason": "Sample refund reason",
+      "reference": null,
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-09-14T12:03:00.946Z",
+      "settledAt": "2026-09-14T12:03:09.308Z",
+      "by": "Store Admin",
+      "createdAt": "2026-09-14T12:03:00.946Z",
+      "updatedAt": "2026-09-14T12:03:09.308Z",
+      "id": 2
+    },
+    {
+      "refundNumber": "REF-20260914-QQ2U",
+      "type": "order_refund",
+      "orderId": 6,
+      "orderNumber": "ORD-MU17MTK8-YJJO",
+      "returnId": null,
+      "returnNumber": null,
+      "paymentId": null,
+      "amount": 500,
+      "method": "original_payment",
+      "reason": "Sample refund reason",
+      "reference": "vnvh",
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-09-14T12:20:45.662Z",
+      "settledAt": "2026-09-14T12:21:54.465Z",
+      "by": "Store Admin",
+      "createdAt": "2026-09-14T12:20:45.662Z",
+      "updatedAt": "2026-09-14T12:21:54.465Z",
+      "id": 3
+    },
+    {
+      "refundNumber": "REF-20260914-65MU",
+      "type": "order_refund",
+      "orderId": 1,
+      "orderNumber": "ORD-20260901-0001",
+      "returnId": null,
+      "returnNumber": null,
+      "paymentId": null,
+      "amount": 570,
+      "method": "original_payment",
+      "reason": "Sample refund reason",
+      "reference": null,
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-09-14T12:56:32.101Z",
+      "settledAt": "2026-09-14T12:56:52.304Z",
+      "by": "Store Admin",
+      "createdAt": "2026-09-14T12:56:32.101Z",
+      "updatedAt": "2026-09-14T12:56:52.304Z",
+      "id": 4
+    },
+    {
+      "refundNumber": "REF-20260914-PUFL",
+      "type": "return_refund",
+      "orderId": 1,
+      "orderNumber": "ORD-20260901-0001",
+      "returnId": 1,
+      "returnNumber": "RET-20260914-ILQE",
+      "paymentId": 1,
+      "amount": 570,
+      "method": "original_payment",
+      "reason": "Return RET-20260914-ILQE",
+      "reference": null,
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-09-14T13:01:42.954Z",
+      "settledAt": "2026-09-14T13:01:42.954Z",
+      "by": "Store Admin",
+      "createdAt": "2026-09-14T13:01:42.954Z",
+      "updatedAt": "2026-09-14T13:01:42.954Z",
+      "id": 5
+    },
+    {
+      "refundNumber": "REF-20261003-H2J1",
+      "type": "return_refund",
+      "orderId": 2,
+      "orderNumber": "ORD-20260904-0002",
+      "returnId": 3,
+      "returnNumber": "RET-20261003-XULK",
+      "paymentId": 2,
+      "amount": 349,
+      "method": "original_payment",
+      "reason": "Return RET-20261003-XULK",
+      "reference": null,
+      "status": "completed",
+      "couponRestored": false,
+      "initiatedAt": "2026-10-03T15:26:12.645Z",
+      "settledAt": "2026-10-03T15:26:12.645Z",
+      "by": "Store Admin",
+      "createdAt": "2026-10-03T15:26:12.645Z",
+      "updatedAt": "2026-10-03T15:26:12.645Z",
+      "id": 6
+    }
+  ],
+  "walletTransactions": [
+    {
+      "id": 1,
+      "userId": 1,
+      "type": "credit",
+      "amount": 390,
+      "reason": "Refund for order ORD-20260903-0003",
+      "orderId": 3,
+      "orderNumber": "ORD-20260903-0003",
+      "refundId": 1,
+      "refundNumber": "REF-20260903-C001",
+      "balanceBefore": 0,
+      "balanceAfter": 390,
+      "createdAt": "2026-09-03T12:30:00.000Z"
+    },
+    {
+      "userId": 3,
+      "type": "credit",
+      "amount": 390,
+      "reason": "Refund for order ORD-MTWV5I8V-O93P",
+      "orderId": 4,
+      "orderNumber": "ORD-MTWV5I8V-O93P",
+      "refundId": null,
+      "refundNumber": null,
+      "balanceBefore": 0,
+      "balanceAfter": 390,
+      "createdAt": "2026-09-14T12:03:09.377Z",
+      "id": 2
+    }
+  ],
+  "returns": [
+    {
+      "returnNumber": "RET-20260914-ILQE",
+      "status": "refunded",
+      "refundStatus": "processed",
+      "refundMethod": "original_payment",
+      "deductionAmount": 0,
+      "restocked": true,
+      "returnTrackingNumber": null,
+      "returnTrackingUrl": null,
+      "returnCarrier": null,
+      "pickupScheduledAt": null,
+      "images": [],
+      "notes": "",
+      "orderId": 1,
+      "orderNumber": "ORD-20260901-0001",
+      "userId": 1,
+      "items": [
+        {
+          "productId": 1,
+          "variantId": null,
+          "name": "Black Rice Face Wash",
+          "sku": "LK-BR-FW-001",
+          "price": 390,
+          "quantity": 1,
+          "subtotal": 390
+        },
+        {
+          "productId": 2,
+          "variantId": null,
+          "name": "Black Rice Goat Milk Soap",
+          "sku": "LK-BR-GS-002",
+          "price": 90,
+          "quantity": 2,
+          "subtotal": 180
+        }
+      ],
+      "reason": "defective",
+      "reasonDetails": "Sample details",
+      "refundAmount": 570,
+      "statusHistory": [
+        {
+          "at": "2026-09-14T13:01:17.645Z",
+          "by": "Store Admin",
+          "action": "Return created",
+          "note": "Reason: defective"
+        },
+        {
+          "at": "2026-09-14T13:01:31.219Z",
+          "by": "Store Admin",
+          "action": "Return approved"
+        },
+        {
+          "at": "2026-09-14T13:01:39.179Z",
+          "by": "Store Admin",
+          "action": "Items received"
+        },
+        {
+          "at": "2026-09-14T13:01:42.778Z",
+          "by": "Store Admin",
+          "action": "Refund processed ($570)"
+        }
+      ],
+      "createdAt": "2026-09-14T13:01:17.645Z",
+      "updatedAt": "2026-09-14T13:01:42.766Z",
+      "id": 1
+    },
+    {
+      "returnNumber": "RET-20260914-P0A5",
+      "status": "requested",
+      "refundStatus": "pending",
+      "refundMethod": "original_payment",
+      "deductionAmount": 0,
+      "restocked": false,
+      "returnTrackingNumber": null,
+      "returnTrackingUrl": null,
+      "returnCarrier": null,
+      "pickupScheduledAt": null,
+      "images": [],
+      "notes": "",
+      "orderId": 6,
+      "orderNumber": "ORD-MU17MTK8-YJJO",
+      "userId": 4,
+      "items": [
+        {
+          "productId": 3,
+          "variantId": null,
+          "name": "Black Rice Body Wash",
+          "sku": "",
+          "price": 500,
+          "quantity": 1,
+          "subtotal": 500
+        }
+      ],
+      "reason": "defective",
+      "reasonDetails": "Sample details",
+      "refundAmount": 500,
+      "statusHistory": [
+        {
+          "at": "2026-09-14T13:03:03.900Z",
+          "by": "Store Admin",
+          "action": "Return created",
+          "note": "Reason: defective"
+        }
+      ],
+      "createdAt": "2026-09-14T13:03:03.900Z",
+      "updatedAt": "2026-09-14T13:03:03.900Z",
+      "id": 2
+    },
+    {
+      "returnNumber": "RET-20261003-XULK",
+      "status": "refunded",
+      "refundStatus": "processed",
+      "refundMethod": "original_payment",
+      "deductionAmount": 0,
+      "restocked": true,
+      "returnTrackingNumber": null,
+      "returnTrackingUrl": null,
+      "returnCarrier": null,
+      "pickupScheduledAt": null,
+      "images": [],
+      "notes": "Sample note",
+      "orderId": 2,
+      "orderNumber": "ORD-20260904-0002",
+      "userId": 1,
+      "items": [
+        {
+          "productId": 6,
+          "variantId": null,
+          "name": "Black Rice Exfoliating Face Scrub",
+          "sku": "LK-BR-SC-006",
+          "price": 349,
+          "quantity": 1,
+          "subtotal": 349
+        }
+      ],
+      "reason": "defective",
+      "reasonDetails": "Sample details",
+      "refundAmount": 349,
+      "statusHistory": [
+        {
+          "at": "2026-10-03T15:25:26.900Z",
+          "by": "Store Admin",
+          "action": "Return created",
+          "note": "Reason: defective"
+        },
+        {
+          "at": "2026-10-03T15:25:33.596Z",
+          "by": "Store Admin",
+          "action": "Return approved"
+        },
+        {
+          "at": "2026-10-03T15:26:03.199Z",
+          "by": "Store Admin",
+          "action": "Items received"
+        },
+        {
+          "at": "2026-10-03T15:26:12.420Z",
+          "by": "Store Admin",
+          "action": "Refund processed ($349)"
+        }
+      ],
+      "createdAt": "2026-10-03T15:25:26.899Z",
+      "updatedAt": "2026-10-03T15:26:12.389Z",
+      "id": 3
+    }
+  ],
+  "reviews": [
+    {
+      "id": 1,
+      "productId": 1,
+      "userId": null,
+      "userName": "Sample reviewer",
+      "rating": 5,
+      "title": "Sample review — replace before launch",
+      "body": "Sample review — replace before launch. This placeholder row exists only so the admin Reviews screen has data to show; it is flagged isSample and never reaches the storefront.",
+      "status": "rejected",
+      "source": "admin",
+      "isSample": true,
+      "isVerifiedPurchase": false,
+      "helpfulCount": 0,
+      "photos": [],
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "updatedAt": "2026-09-13T22:00:24.563Z"
+    },
+    {
+      "id": 2,
+      "productId": 7,
+      "userId": null,
+      "userName": "Sample reviewer",
+      "rating": 5,
+      "title": "Sample review — replace before launch",
+      "body": "Sample review — replace before launch. This placeholder row exists only so the admin Reviews screen has data to show; it is flagged isSample and never reaches the storefront.",
+      "status": "approved",
+      "source": "admin",
+      "isSample": true,
+      "isVerifiedPurchase": false,
+      "helpfulCount": 0,
+      "photos": [],
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "updatedAt": "2026-09-06T00:00:00.000Z"
+    }
+  ],
+  "wishlist": [
+    {
+      "productId": 1,
+      "slug": "black-rice-face-wash",
+      "name": "Black Rice Face Wash",
+      "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080354/black_rice_facewash_v1.png",
+      "brand": "LAMIKAA Naturals",
+      "price": 390,
+      "comparePrice": 0,
+      "rating": 0,
+      "totalReviews": 0,
+      "shortDescription": "A gentle daily cleanse that leaves skin clean, refreshed and quietly bright.",
+      "variants": [],
+      "stock": 100,
+      "trending": false,
+      "hot": false,
+      "addedAt": "2026-09-11T11:14:53.376Z",
+      "userId": 3,
+      "id": 1
+    },
+    {
+      "productId": 3,
+      "slug": "black-rice-body-wash",
+      "name": "Black Rice Body Wash",
+      "image": "https://res.cloudinary.com/v8vrixwq/image/upload/v1789080336/black_rice_body_wash_v2.png",
+      "brand": "LAMIKAA Naturals",
+      "price": 500,
+      "comparePrice": 0,
+      "rating": 0,
+      "totalReviews": 0,
+      "shortDescription": "A nourishing wash that turns a quick shower into a slow, fragrant ritual.",
+      "variants": [],
+      "stock": 100,
+      "trending": false,
+      "hot": false,
+      "addedAt": "2026-09-11T11:15:04.752Z",
+      "userId": 3,
+      "id": 2
+    }
+  ],
+  "cart": [],
+  "leads": [
+    {
+      "id": 1,
+      "type": "contact",
+      "name": "Sample Enquirer",
+      "email": "lead1@example.com",
+      "phone": "",
+      "orderNumber": "",
+      "category": "product",
+      "subject": "Sample subject",
+      "message": "Sample message.",
+      "status": "new",
+      "notes": "",
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "updatedAt": "2026-09-06T00:00:00.000Z"
+    },
+    {
+      "id": 2,
+      "type": "newsletter",
+      "name": "Sample Enquirer",
+      "email": "lead2@example.com",
+      "phone": "",
+      "orderNumber": "",
+      "category": "",
+      "subject": "Sample subject",
+      "message": "Sample message.",
+      "status": "subscribed",
+      "notes": "",
+      "createdAt": "2026-09-06T00:00:00.000Z",
+      "updatedAt": "2026-09-06T00:00:00.000Z"
+    },
+    {
+      "type": "newsletter",
+      "name": null,
+      "email": "lead3@example.com",
+      "phone": null,
+      "orderNumber": null,
+      "category": null,
+      "subject": null,
+      "message": null,
+      "status": "subscribed",
+      "createdAt": "2026-09-14T12:11:43.952Z",
+      "updatedAt": "2026-09-14T12:11:43.952Z",
+      "notes": "",
+      "id": 3
+    },
+    {
+      "type": "contact",
+      "name": "Sample Enquirer",
+      "email": "lead4@example.com",
+      "phone": "",
+      "orderNumber": "",
+      "category": "general",
+      "subject": "Sample subject",
+      "message": "Sample message.",
+      "status": "new",
+      "createdAt": "2026-09-14T12:12:51.353Z",
+      "updatedAt": "2026-09-14T12:12:51.353Z",
+      "notes": "",
+      "id": 5
+    }
+  ]
+}

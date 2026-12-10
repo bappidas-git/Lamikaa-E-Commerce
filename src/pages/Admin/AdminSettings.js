@@ -37,6 +37,9 @@ import {
   activeSocialLinks,
 } from "../../utils/socialLinks";
 import { notifyStoreSettingsUpdated } from "../../context/StoreSettingsContext";
+import { useAdmin } from "../../context/AdminContext";
+import { isSuperAdmin } from "../../utils/adminRoles";
+import AdminUsersTab from "./components/AdminUsersTab";
 
 // Tab Panel component
 function TabPanel(props) {
@@ -85,6 +88,11 @@ const socialFieldError = (value, key) => {
 
 const AdminSettings = () => {
   const navigate = useNavigate();
+  // The "Admin Users" tab is the Super Admin's alone: it is where other admin
+  // accounts are created, given a role and removed. Everyone else who can open
+  // Settings sees the other five tabs and no sign of this one.
+  const { admin } = useAdmin();
+  const canManageAdminUsers = isSuperAdmin(admin);
   
   const [activeTab, setActiveTab] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -393,6 +401,9 @@ const AdminSettings = () => {
           <Tab id="settings-tab-2" aria-controls="settings-tabpanel-2" icon={<Icon icon="mdi:storefront-outline" style={{ fontSize: 20 }} />} iconPosition="start" label="Storefront" />
           <Tab id="settings-tab-3" aria-controls="settings-tabpanel-3" icon={<Icon icon="mdi:comment-question-outline" style={{ fontSize: 20 }} />} iconPosition="start" label="FAQs" />
           <Tab id="settings-tab-4" aria-controls="settings-tabpanel-4" icon={<Icon icon="mdi:share-variant" style={{ fontSize: 20 }} />} iconPosition="start" label="Social Links" />
+          {canManageAdminUsers && (
+            <Tab id="settings-tab-5" aria-controls="settings-tabpanel-5" icon={<Icon icon="mdi:shield-account-outline" style={{ fontSize: 20 }} />} iconPosition="start" label="Admin Users" />
+          )}
         </Tabs>
       </Paper>
 
@@ -1012,6 +1023,14 @@ const AdminSettings = () => {
           </>
         )}
       </TabPanel>
+
+      {/* Admin Users Tab — a manager of its own (list, add, edit, reset password,
+          activate / deactivate, delete), loaded only when the tab is opened. */}
+      {canManageAdminUsers && (
+        <TabPanel value={activeTab} index={5}>
+          <AdminUsersTab />
+        </TabPanel>
+      )}
 
       {/* Snackbar */}
       <Snackbar
