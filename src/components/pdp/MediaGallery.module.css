@@ -1,10 +1,12 @@
 /* =============================================================================
  * MediaGallery — the plate, its furniture and the rail
  * =============================================================================
- * MOBILE FIRST: one column, a 1:1 plate, the dots under it and the thumbnail
- * strip under those. At 769px the plate becomes the 4:5 editorial format the
- * covers are delivered into; at 1025px the strip stands up into a 72px column
- * on the left (`grid-template-columns: 72px 1fr`, 16px gutter).
+ * MOBILE FIRST: one column, the plate, the dots under it and the thumbnail
+ * strip under those. The plate is THE PRODUCT FRAME (`--sf-product-ratio`,
+ * 4:5) at every width — the shape the cards, the chapters and the hero's card
+ * frame the same covers in, so the pack a shopper clicked looks the same on
+ * the page they land on. At 1025px the strip stands up into a 72px column on
+ * the left (`grid-template-columns: 72px 1fr`, 16px gutter).
  *
  * THE PLATE NEVER RUNS PAST THE SCREEN. A 4:5 plate that simply fills the
  * media column is 750px tall in a 1440 container — taller than the viewport of
@@ -47,9 +49,8 @@
      for any of this — a phone held sideways — which gets a small pack rather
      than a stamp. */
   --sf-gallery-stage-h: max(240px, calc(100vh - var(--sf-gallery-chrome)));
-  /* The cap as a WIDTH: a 1:1 plate is as wide as it is tall, so it is the
-     budget itself here. The two wider bands divide by the 4:5 ratio. */
-  max-width: var(--sf-gallery-stage-h);
+  /* The cap as a WIDTH: a 4:5 plate is four fifths as wide as it is tall. */
+  max-width: calc(var(--sf-gallery-stage-h) * 4 / 5);
   margin-inline: auto;
 }
 
@@ -83,7 +84,7 @@
 .stageWrap .stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: var(--sf-product-ratio);
   border-radius: var(--sf-radius-xl);
   border: 1px solid var(--sf-plate-border);
   box-shadow: var(--sf-shadow-2);
@@ -105,11 +106,6 @@
   z-index: 0;
   display: grid;
   place-items: center;
-}
-
-.media {
-  width: 100%;
-  height: 100%;
 }
 
 /* The player inside the plate is not a card: the plate already owns the
@@ -233,13 +229,6 @@
   opacity: 0.72;
 }
 
-.thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .thumb:hover {
   opacity: 1;
   border-color: var(--sf-color-border-strong);
@@ -277,21 +266,15 @@
 }
 
 /* =============================================================================
- * 769px — the plate takes the editorial 4:5 the covers are delivered into
+ * 769px — a taller masthead, nothing welded over the foot
  * ========================================================================== */
 @media (min-width: 769px) {
-  .stageWrap .stage {
-    aspect-ratio: 4 / 5;
-  }
-
   .gallery {
     /* 36px band, a 64px masthead from here up, the same --sf-space-6 the page
        opens on and the same air at the foot. Nothing is welded over the foot
        above 768: the masthead carries the whole nav and the purchase bar is
        gone with it. */
     --sf-gallery-chrome: 148px;
-    /* A 4:5 plate is four fifths as wide as it is tall. */
-    max-width: calc(var(--sf-gallery-stage-h) * 4 / 5);
   }
 
   .dots {

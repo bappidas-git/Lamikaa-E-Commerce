@@ -3,9 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import brand from "../../config/brand";
 import { RISE, reveal } from "../../theme/motion";
 import { ROUTES } from "../../utils/constants";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
-import { Button, ContentBlocks, GlowWrap, SectionHeading, Skeleton } from "../ui";
+import { Button, ContentBlocks, FocusImage, GlowWrap, SectionHeading, Skeleton } from "../ui";
 import LegalNote from "../brand/LegalNote";
 import ValueChain from "../brand/ValueChain";
 import styles from "./AboutTeaser.module.css";
@@ -39,12 +37,12 @@ import styles from "./AboutTeaser.module.css";
 // a single row at any desktop width, and the chain being one row from 1025px up
 // is the whole point of the drawing.
 //
-// The image is a plain <img>, not `CloudinaryImage` — its own class carries the
-// layout — delivered through `responsiveImage()`, so a Cloudinary upload
-// arrives as a resized srcset rather than the multi-megabyte master. It carries
-// `.sf-placeholder-media` (desaturated, under the bottom-weighted wash) and
-// `alt=""` — it is decorative, and describing a scene the brand has not
-// photographed would be inventing one.
+// The image is `ui/FocusImage` — its class sizes the frame it fills — so a
+// Cloudinary upload arrives as a resized srcset rather than the multi-megabyte
+// master, cropped around its subject to the frame (or shown whole, when that
+// crop would gut it). It sits in a `.sf-placeholder-media` frame (desaturated,
+// under the bottom-weighted wash) and carries `alt=""` — it is decorative, and
+// describing a scene the brand has not photographed would be inventing one.
 // =============================================================================
 
 /** The one word of the quote set in the signature gradient, found in the copy
@@ -124,15 +122,13 @@ const AboutTeaser = ({ content }) => {
             >
               <GlowWrap tone="gold" intensity={0.16} className={styles.glow}>
                 <div className={`sf-placeholder-media ${styles.media}`}>
-                  <img
+                  <FocusImage
                     className={styles.image}
-                    {...responsiveImage(copy.image, {
-                      sizes: "(min-width: 1025px) 560px, 100vw",
-                    })}
+                    src={copy.image}
+                    sizes="(min-width: 1025px) 560px, 100vw"
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    onError={onImageError}
                   />
                 </div>
               </GlowWrap>

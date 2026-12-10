@@ -1,5 +1,85 @@
 # Release notes
 
+## 1.5.2-lamikaa — 2026-12-10
+
+The same product picture looked right in the home page's hero and chapters and
+wrong almost everywhere else. On its own product page it was zoomed in, with
+the wordmark and the pump cut off. On the "You may also like" cards and in the
+Shop menu it sat between two flat bands of colour. It was the same file every
+time. What differed was how each surface fitted the picture's shape (the
+product covers are 3:4 portraits) into its own frame. The product page cut the
+picture to a square at Cloudinary, then the browser cut it again to its 4:5
+stage. The cards and menus padded it out to a square with a colour Cloudinary
+picked from its edges. The hero happened to use a 4:5 frame, which trims a 3:4
+cover by only 6%.
+
+Every picture on the site, and every preview in the admin, is now framed by one
+rule in one component, whatever shape an admin uploads:
+
+- **Product pictures** are delivered at their own shape, and the browser fits
+  them to the frame. If filling the frame costs no more than a sliver of the
+  picture (10%), it fills the frame. Otherwise the whole picture is shown, and
+  the space around it is filled with the picture's own edges, extended and
+  softened. Nothing is cut beyond that sliver, and no flat colour band appears.
+- **Large product frames share one shape**: 4:5, the `--sf-product-ratio`
+  token. That covers the card, the product page, the chapters, the hero card,
+  the Shop menu's featured card, the category cards, the ritual steps and the
+  Deal of the Day, so a picture looks the same in all of them.
+- **Photographs** (rituals, Our Story, Why LAMIKAA, the home page's story
+  sections, category banners) are cropped around their subject, not through
+  their middle, so the faces in the ritual photos stay in frame. When a crop
+  would cut away more than half of a picture that was made for a different
+  shape, such as a square product slide in the 4:1 desktop banner, the picture
+  is shown whole instead.
+
+### Fixed
+
+- **The product page shows the whole product.** The main picture was zoomed
+  about 1.25x and cut on every side. Now the whole cover shows at every width,
+  wordmark and pump included, and the gallery thumbnails follow the same rule.
+- **No more colour bands beside product pictures.** This covers "You may also
+  like", "Frequently bought together", the Shop menu's category thumbnails and
+  featured card, the mobile menu, search results, the cart drawer and cart
+  page, checkout, order confirmation, order history, returns, reviews,
+  wishlist, Offers and the admin's product, category, offer, dashboard, hero
+  and ritual tables.
+- **Category banners stop printing giant text.** The category hero images are
+  square ingredient slides. In the 4:1 desktop banner they showed a strip of
+  oversized words. They now show whole, at the banner's right end, clear of the
+  title panel. Phones, where the banner is 2:1, still crop them around their
+  subject.
+- **Ritual photos keep their faces.** A centre crop to the 16:10 cards cut the
+  faces in the ritual photographs; the crop now follows the subject.
+- **Customer review photos** are cropped to their square tiles around their
+  subject instead of through the middle.
+- **Admin previews show what was uploaded.** The category, ritual and page
+  image previews showed a crop of the full-size original. They now show the
+  whole picture, loaded at preview size.
+
+### Changed
+
+- **One image component.** `ui/CloudinaryImage` frames pictures in the browser:
+  `fit="smart"` (the default) for products, `fit="focus"` (also exported as
+  `ui/FocusImage`) for photographs. A photograph's crop is decided by Cloudinary
+  from the uploaded file's own shape, in the same request
+  (`if_ar_gte_…/c_fill,g_auto,…/if_else/…/if_end`), so there is no second
+  download. The rules live in `utils/imageFrame.js`. A frame chooses where a
+  whole picture sits with the `--sf-picture-align` CSS property; the three
+  opening banners set it so the picture stays clear of their title panel.
+- **Admin guidance.** The product media editor and the category and ritual
+  image fields now say which shape fills each frame (portrait 4:5 or 3:4 for
+  products and category cards, a landscape photo for banners) and what happens
+  to any other shape.
+- **Tests.** `imageFrame.test.js` covers the product rule, the extension
+  bands, their alignment and the photograph rule, using the live images'
+  shapes. `cloudinary.test.js` covers the conditional crop URLs.
+  `CloudinaryImage.test.js` covers the rendered markup and `onError`. The
+  product card, gallery, catalogue and review-photo tests now expect the new
+  URLs.
+- **`onError` on `CloudinaryImage` replaces the built-in fallback** (original
+  upload, then the placeholder) instead of running after it. Callers that want
+  both should call `onImageError` themselves.
+
 ## 1.5.1-lamikaa — 2026-12-08
 
 A currency picked in Admin → Settings → General reached every price on the site

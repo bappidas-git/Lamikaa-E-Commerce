@@ -59,6 +59,13 @@ const num = (value) => {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 };
 
+// An `ar_` value ("16:10", or a decimal "1.6") as a number; 0 when unreadable.
+const arValue = (ar) => {
+  const [w, h = "1"] = String(ar).split(":");
+  const ratio = Number(w) / Number(h);
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 0;
+};
+
 /**
  * Build a transformed Cloudinary URL.
  *
@@ -83,6 +90,10 @@ const num = (value) => {
  * @param {string} [opts.format]   `f_` value (default "auto")
  * @param {string} [opts.gravity]  switches the `ar` step to a fill — "auto" finds the
  *                                 subject, "center" takes the middle of the frame
+ * @param {string} [opts.when]     with `gravity`, a condition on the source's own
+ *                                 shape (`arCondition()`): the fill happens only
+ *                                 for a source it admits, any other is delivered
+ *                                 whole — one URL, decided at the server
  * @returns {string}
  */
 export function cld(
@@ -100,6 +111,7 @@ export function cld(
     quality = "auto",
     format = "auto",
     gravity,
+    when,
   } = {}
 ) {
   if (!isCloudinary(url)) return url;
@@ -133,8 +145,24 @@ export function cld(
   //    `background` overrides that sampled ground: the brand mark is gold line
   //    art on nothing at all, and squaring it up on `b_auto` would paint an
   //    opaque plate behind a logo whose whole point is that it has none.
+  //    `when` makes the fill conditional on the SOURCE's shape, evaluated by
+  //    Cloudinary against the file itself (`if_ar_gte_0.9/…/if_end`): a
+  //    photograph is cropped around its subject only when the crop would not
+  //    gut it, and arrives whole otherwise, so the browser can show it whole.
+  //    A whole picture is shown CONTAINED in the frame, so at a given width it
+  //    needs no more pixels than the frame's box at that width holds: the
+  //    `if_else` branch fits it inside `w x w/ratio` — a square slide for a
+  //    1440px-wide 4:1 band arrives at 360px, not at its 1254px master.
   if (ar) {
-    if (gravity) chain.push(`c_fill,g_${gravity},ar_${ar}`);
+    if (gravity && when) {
+      chain.push(`if_${when}`, `c_fill,g_${gravity},ar_${ar}`);
+      const frame = arValue(ar);
+      const width = num(w);
+      if (frame && width) {
+        chain.push("if_else", `c_limit,w_${width},h_${Math.max(1, Math.round(width / frame))}`);
+      }
+      chain.push("if_end");
+    } else if (gravity) chain.push(`c_fill,g_${gravity},ar_${ar}`);
     else if (pad) chain.push(`c_pad,ar_${ar},b_${background || "auto"}`);
   }
 
@@ -156,6 +184,27 @@ export function cld(
   const [origin, rest] = url.split("/upload/");
   return `${origin}/upload/${chain.join("/")}/${rest}`;
 }
+
+// Two decimals is finer than any upload's shape needs, and keeps the URLs (and
+// with them the CDN's cache keys) stable. Rounded outward, so a bound never
+// shuts out the shape it was computed from.
+const floor2 = (value) => Math.floor(value * 100 + 1e-6) / 100;
+const ceil2 = (value) => Math.ceil(value * 100 - 1e-6) / 100;
+
+/**
+ * A range of source shapes (width / height, as `cropRange()` returns it) as a
+ * Cloudinary condition for `cld({ when })`: `ar_gte_0.9`, `ar_lte_1.25`, or
+ * both joined by `_and_`. "" for a range that admits every shape.
+ *
+ * @param {{min?: number, max?: number}} range
+ * @returns {string}
+ */
+export const arCondition = ({ min = 0, max = Infinity } = {}) => {
+  const parts = [];
+  if (min > 0 && Number.isFinite(min)) parts.push(`ar_gte_${floor2(min)}`);
+  if (max > 0 && Number.isFinite(max)) parts.push(`ar_lte_${ceil2(max)}`);
+  return parts.join("_and_");
+};
 
 // One transformation component: comma-separated `x_value` parameters, e.g.
 // `c_pad,ar_1:1,b_auto` or `f_auto,q_auto,w_900`. A version (`v1789080365`)
@@ -301,6 +350,7 @@ const cloudinary = {
   isCloudinary,
   isCloudinaryVideo,
   cld,
+  arCondition,
   cldVideo,
   cldVideoFrame,
   srcSet,

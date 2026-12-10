@@ -283,8 +283,6 @@ const ReviewModal = ({
           src={product?.image}
           alt={product?.name || "Product"}
           plate
-          ar="1:1"
-          pad
           aspectRatio="1 / 1"
           widths={[120, 180, 240]}
           sizes="60px"

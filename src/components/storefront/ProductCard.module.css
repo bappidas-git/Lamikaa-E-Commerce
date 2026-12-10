@@ -74,11 +74,15 @@
   position: relative;
 }
 
-/* `.sf-plate` brings the 1:1, the sunken ground, the hairline and
-   `object-fit: contain`. The link only has to fill it. */
-.plate {
+/* `.sf-plate` brings the sunken ground, the hairline and the radius; the card
+   gives it THE PRODUCT FRAME (`--sf-product-ratio`), the shape every large
+   product picture on the storefront is framed in. Compound, so it beats the
+   primitive's `aspect-ratio: 1` whatever order the two sheets land in. The
+   picture inside is a `CloudinaryImage fill`, which owns the fit. */
+.mediaWrap .plate {
   display: grid;
   width: 100%;
+  aspect-ratio: var(--sf-product-ratio);
 }
 
 .plate:focus-visible {
@@ -87,8 +91,10 @@
   box-shadow: inset 0 0 0 2px var(--sf-color-surface), inset 0 0 0 4px var(--sf-color-focus-ring);
 }
 
-/* Nothing to buy: the pack steps back and the card stays legible. */
-.isUnavailable .plate img {
+/* Nothing to buy: the pack steps back and the card stays legible. On the
+   picture's wrapper, not the <img>, so the edges continued around a contained
+   picture step back with it rather than standing out brighter than it. */
+.isUnavailable .picture {
   opacity: 0.55;
 }
 

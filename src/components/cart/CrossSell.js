@@ -2,14 +2,9 @@ import React, { useCallback, useId, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from "../../hooks/useCart";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
-import {
-  buildCartItem,
-  onImageError,
-  PLACEHOLDER_IMG,
-  productPath,
-} from "../../utils/helpers";
-import { isPriceKnown, resolvePrice, stageSrc } from "../../utils/product";
-import { Button } from "../ui";
+import { buildCartItem, productPath } from "../../utils/helpers";
+import { isPriceKnown, primaryImageUrl, resolvePrice } from "../../utils/product";
+import { Button, CloudinaryImage } from "../ui";
 import styles from "./CrossSell.module.css";
 
 // =============================================================================
@@ -183,11 +178,12 @@ const CrossSell = ({
                 tabIndex={-1}
                 aria-hidden="true"
               >
-                <img
-                  src={stageSrc(product, { w: 160 }) || PLACEHOLDER_IMG}
+                <CloudinaryImage
+                  fill
+                  src={primaryImageUrl(product)}
                   alt=""
-                  loading="lazy"
-                  onError={onImageError}
+                  widths={[112, 168]}
+                  sizes="56px"
                 />
               </Link>
               <span className={styles.body}>

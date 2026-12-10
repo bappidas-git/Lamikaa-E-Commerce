@@ -3,8 +3,8 @@
  * =============================================================================
  * `.sf-card` / `.sf-card--hover` (via GlassCard) own the glass ground, the
  * radius, the 4px lift, the firming hairline and the photograph's breath. Only
- * the composition is here: a 1:1 plate, then the name, the description and the
- * count, all inside one anchor.
+ * the composition is here: a plate in the product frame, then the name, the
+ * description and the count, all inside one anchor.
  *
  * THE GLOW IS A HOVER EVENT. GlassCard's tone glow renders as its own inert
  * node; left at rest, seven violet lamps in a row would read as decoration
@@ -49,10 +49,17 @@
   border-radius: var(--sf-radius-md);
 }
 
-/* `.sf-plate` brings the 1:1, the sunken ground, the hairline and
-   `object-fit: contain` — packaging is never cropped to fill a square. */
-.plate {
+/* `.sf-plate` brings the sunken ground, the hairline and the radius; the tile
+   takes THE PRODUCT FRAME (`--sf-product-ratio`), because what a category shows
+   is a product cover (its own card image, or the first product's) and that is
+   the shape every cover on the storefront is framed in. The picture is a
+   `CloudinaryImage fill`, which owns the fit: filled when that costs a sliver,
+   shown whole with its own edges continued when it would cost more. Compound,
+   so the ratio beats the primitive's square whatever order the sheets land
+   in. */
+.link .plate {
   width: 100%;
+  aspect-ratio: var(--sf-product-ratio);
 }
 
 .body {

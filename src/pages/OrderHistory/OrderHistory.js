@@ -782,8 +782,6 @@ const OrderHistory = () => {
                                 src={item.image}
                                 alt={item.name || "Product"}
                                 plate
-                                ar="1:1"
-                                pad
                                 aspectRatio="1 / 1"
                                 widths={[112, 168, 224]}
                                 sizes="56px"
@@ -1065,8 +1063,6 @@ const OrderHistory = () => {
                                       src={item.image}
                                       alt={href ? "" : item.name || "Product"}
                                       plate
-                                      ar="1:1"
-                                      pad
                                       aspectRatio="1 / 1"
                                       widths={[112, 168, 224]}
                                       sizes="56px"

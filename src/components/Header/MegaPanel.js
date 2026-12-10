@@ -9,14 +9,14 @@ import {
   ritualPath,
 } from "../../utils/categories";
 import {
-  categoryThumbSrc,
+  categoryPictureUrl,
   firstProductForCategory,
   productsForCategoryTree,
 } from "../../utils/catalogue";
-import { onImageError, productPath } from "../../utils/helpers";
-import { stageSrc, productAlt, primaryImage } from "../../utils/product";
+import { productPath } from "../../utils/helpers";
+import { productAlt, primaryImage, primaryImageUrl } from "../../utils/product";
 import { ROUTES } from "../../utils/constants";
-import { Button, Chip, GlassCard, Price } from "../ui";
+import { Button, Chip, CloudinaryImage, GlassCard, Price } from "../ui";
 import { sheet, t, DURATION } from "../../theme/motion";
 import styles from "./MegaPanel.module.css";
 
@@ -201,9 +201,7 @@ const MegaPanel = ({ id = "mega-panel", onNavigate }) => {
     return getShopMenuTree(cats).map(({ cat, children }) => ({
       cat,
       children,
-      thumb: categoryThumbSrc(cat, firstProductForCategory(catalogue, cat), {
-        w: 96,
-      }),
+      thumb: categoryPictureUrl(cat, firstProductForCategory(catalogue, cat)),
       count: productsForCategoryTree(catalogue, cat, cats).length,
     }));
   }, [data]);
@@ -270,19 +268,14 @@ const MegaPanel = ({ id = "mega-panel", onNavigate }) => {
                     aria-current={currentFor(categoryPath(cat))}
                   >
                     <span className={`sf-plate ${styles.thumb}`} aria-hidden="true">
+                      {/* The category's picture as uploaded, framed by the rule
+                          every product picture follows: a 3:4 cover is shown
+                          whole with its own edges continued, never cut or
+                          banded. An admin-typed URL that 404s falls back to
+                          the placeholder, a quieter failure than a torn-image
+                          glyph in a 40px slot. */}
                       {thumb ? (
-                        <img
-                          src={thumb}
-                          alt=""
-                          width="40"
-                          height="40"
-                          loading="lazy"
-                          decoding="async"
-                          /* An admin-typed URL can 404. The placeholder is a
-                             quieter failure than a torn-image glyph in a 40px
-                             slot. */
-                          onError={onImageError}
-                        />
+                        <CloudinaryImage fill src={thumb} alt="" widths={[80, 120]} sizes="40px" />
                       ) : null}
                     </span>
                     <span className={styles.categoryText}>
@@ -373,15 +366,16 @@ const MegaPanel = ({ id = "mega-panel", onNavigate }) => {
                 className={styles.featured}
               >
                 <span className={`sf-plate ${styles.featuredPlate}`}>
-                  {/* `stageSrc`'s default 1:1, which is the shape the plate
-                      keeps. 600 CSS px of art for a plate that tops out at
-                      252 is the retina allowance, not a bigger picture. */}
-                  <img
-                    src={stageSrc(featured, { w: 600 })}
+                  {/* The product frame, like every card the pack appears on.
+                      Up to 600 device px of art for a plate that tops out at
+                      252 CSS px tall is the retina allowance, not a bigger
+                      picture. */}
+                  <CloudinaryImage
+                    fill
+                    src={primaryImageUrl(featured)}
                     alt={productAlt(featured, primaryImage(featured))}
-                    loading="lazy"
-                    decoding="async"
-                    onError={onImageError}
+                    widths={[240, 400, 600]}
+                    sizes="210px"
                   />
                 </span>
                 <p className={`sf-eyebrow ${styles.featuredEyebrow}`}>

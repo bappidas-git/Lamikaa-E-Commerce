@@ -2,9 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import Breadcrumb from "../Breadcrumb/Breadcrumb";
 import { concernPath } from "../../utils/categories";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
-import { Chip, GlassCard } from "../ui";
+import { Chip, FocusImage, GlassCard } from "../ui";
 import styles from "./CategoryHead.module.css";
 
 // =============================================================================
@@ -67,15 +65,20 @@ const CategoryHead = ({
     <header className={[styles.head, className].filter(Boolean).join(" ")}>
       <div className={`sf-placeholder-media ${styles.band}`}>
         {image ? (
-          <img
+          <FocusImage
             className={styles.image}
-            {...responsiveImage(image)}
+            src={image}
             alt=""
             /* The first thing on the page, above the fold at every width — the
-               one image on this route that must not wait for a lazy pass. */
+               one image on this route that must not wait for a lazy pass. The
+               band is 2:1 on a phone and 15:4 on a wide screen, and the admin's
+               banner can be any shape: it is cropped around its subject to the
+               band it is drawn in, never simply through its middle — and when
+               that crop would gut it (a square product slide in the 15:4
+               letterbox), it is shown whole at the band's right end instead,
+               clear of the panel. */
             loading="eager"
             decoding="async"
-            onError={onImageError}
           />
         ) : null}
       </div>

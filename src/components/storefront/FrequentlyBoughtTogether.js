@@ -1,15 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Price } from "../ui";
-import { isPriceKnown, stageSrc } from "../../utils/product";
+import { Button, CloudinaryImage, Price } from "../ui";
+import { isPriceKnown, primaryImageUrl } from "../../utils/product";
 import {
   getProductMinPrice,
   buildCartItem,
   productPath,
   formatCurrency,
   truncateText,
-  PLACEHOLDER_IMG,
-  onImageError,
 } from "../../utils/helpers";
 import styles from "./FrequentlyBoughtTogether.module.css";
 
@@ -111,12 +109,12 @@ const FrequentlyBoughtTogether = ({
       aria-label={locked ? `${p.name} (this item)` : p.name}
     >
       <span className={`sf-plate ${styles.plate}`}>
-        <img
-          src={stageSrc(p, { w: 240 }) || PLACEHOLDER_IMG}
+        <CloudinaryImage
+          fill
+          src={primaryImageUrl(p)}
           alt=""
-          loading="lazy"
-          decoding="async"
-          onError={onImageError}
+          widths={[176, 240, 336]}
+          sizes="(max-width: 768px) 88px, 112px"
         />
       </span>
       <span className={locked ? styles.thisItem : styles.tileName}>

@@ -2,8 +2,6 @@ import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DURATION, INSTANT, t } from "../../theme/motion";
-import { cld } from "../../utils/cloudinary";
-import { onImageError, PLACEHOLDER_IMG } from "../../utils/helpers";
 import { primaryImage, productAlt, productMedia } from "../../utils/product";
 import { videoThumbnail } from "../../utils/videoSource";
 import { STOREFRONT_CONFIG } from "../../theme/tokens";
@@ -22,16 +20,14 @@ import styles from "./MediaGallery.module.css";
 // set of arrows. A separate "video tab" would ask a shopper to know, before
 // they look, which of the two things they wanted.
 //
-// THE PLATE NEVER CROPS — AND NEITHER DOES CLOUDINARY. Every product cover is a
-// photograph of packaging, and packaging IS the product: a bottle with its cap
-// sliced off by `object-fit: cover` is a defect, not a composition. So the stage
-// contains, always, and the delivery does the same. The ONLY transform on the
-// way down is `c_pad,b_auto`, which letterboxes the COMPLETE frame to the
-// stage's ratio on a ground sampled from the shot's own edges — the plate is
-// filled edge to edge and not one pixel of the pack is lost. Whatever a record
-// holds, `utils/product.js` has already dropped any stored source-pixel crop
-// before the gallery sees a row, so there is no second version of a frame to
-// offer and no toggle to offer it with.
+// NOTHING IS CUT PAST A SLIVER, AND NOTHING IS CUT TWICE. Every frame goes to
+// the stage as uploaded and is framed in the browser by the one rule every
+// product picture on the storefront follows (ui/CloudinaryImage,
+// utils/imageFrame.js): filled when that costs at most a tenth of it, shown
+// whole with its own edges continued around it when it would cost more.
+// Whatever a record holds, `utils/product.js` has already dropped any stored
+// source-pixel crop before the gallery sees a row, so there is no second
+// version of a frame to offer and no toggle to offer it with.
 //
 // THE RAIL IS ONE ELEMENT, moved by CSS — a vertical column of 72px squares to
 // the left of the stage from 1025px, a horizontal 56px snap strip beneath it
@@ -56,33 +52,20 @@ import styles from "./MediaGallery.module.css";
 // without a single reset effect.
 // =============================================================================
 
-/**
- * The ratio Cloudinary delivers the stage into. ONE file still serves both
- * plates — the phone's 1:1 and the 4:5 the desktop takes at 769px — but it is
- * delivered SQUARE and the CSS does the reframing, with `object-fit: cover`
- * trimming the sides on desktop.
- *
- * WHY THE FILE IS NOT 4:5. That is the shape of the bigger plate, so it looks
- * like the right one to deliver, and it is the wrong one twice over. The phone
- * plate is square, so a 4:5 file arrives there and is cropped A SECOND TIME by
- * `cover` — measured on the Face Wash, that took 20% off the width at the
- * server and 20% off the height in the browser, and the tube lost its cap and
- * its base. And a 4:5 frame is TALLER than the square master it is cut from,
- * so `w_1080` upscaled a 1003px crop. Delivered square, the phone gets the
- * whole scene uncut and the desktop gets exactly the crop `c_fill,ar_4:5`
- * would have given it, from pixels that were never stretched.
- *
- * IT FILLS, it does not pad. The covers are lifestyle photographs now — the
- * pack staged in a scene with margin all round — so the frame is the
- * composition and the plate is edge-to-edge product. Padding one into 4:5 cost
- * 111px of `b_auto` brown across the top and the foot of a 900px stage, a fifth
- * of the plate spent on a sampled background. The uncut frame is still one tap
- * away: the lightbox delivers the original with no `ar` at all.
- */
-const STAGE_AR = "1:1";
+// THE STAGE IS THE PRODUCT FRAME (`--sf-product-ratio`, 4:5) at every width,
+// and the picture goes into it AS UPLOADED. It used to be delivered cut square
+// at the server (`c_fill,g_center,ar_1:1`) and then cut again to 4:5 by
+// `object-fit: cover` on a wider screen — a 3:4 cover lost a quarter of its
+// height and then a fifth of its width, and the page a shopper buys from showed
+// a pack zoomed 1.25x with its pump sliced off, while the hero and the cards
+// showed the same picture whole. `CloudinaryImage` now frames every row by the
+// one rule (utils/imageFrame.js): the 3:4 covers fill the 4:5 stage with 3%
+// off the top and the foot, exactly as they fill the hero's card; a square
+// gallery shot is shown whole with its own soft edges continued above and
+// below it. The uncut original is still one tap away in the lightbox.
 
-/** Thumbnails are 72px at most, on a 2x screen. */
-const THUMB_WIDTH = 144;
+/** Thumbnails are 72px at most: the 2x and 3x files for that, and the 56px phone tile. */
+const THUMB_WIDTHS = [112, 144, 216];
 
 // ---- The gallery's three copy/URL decisions, as functions ------------------
 // Pinned down here so they can be read (and tested) without clicking through
@@ -100,8 +83,8 @@ export const thumbLabel = (product, row) =>
   row?.type === "video" ? `Video: ${row.title || productAlt(product, row)}` : undefined;
 
 /**
- * The delivered thumbnail: a square, 144px for a 72px tile on a 2x screen,
- * holding the whole frame padded onto its own sampled ground — so the rail
+ * The picture a thumbnail shows, as uploaded — `CloudinaryImage` delivers it at
+ * the tile's size and frames it by the same rule as the stage, so the rail
  * reads as the stage in miniature and a shopper can tell two frames apart by
  * what is actually in them. A video shows its poster, then the still its own
  * provider publishes (a YouTube or Dailymotion link arrives with one, which is
@@ -113,8 +96,7 @@ export const thumbSource = (row, posterFallback = "") => {
     row.type === "video"
       ? row.poster || videoThumbnail(row.url) || posterFallback
       : row.url;
-  if (!source) return "";
-  return cld(source, { ar: "1:1", pad: true, w: THUMB_WIDTH });
+  return typeof source === "string" ? source.trim() : "";
 };
 
 /** The next index in a gallery that wraps at both ends. */
@@ -307,14 +289,11 @@ const MediaGallery = ({
                   />
                 ) : (
                   <CloudinaryImage
+                    fill
                     src={row.url}
                     alt={productAlt(product, row)}
-                    ar={STAGE_AR}
-                    gravity="center"
-                    fit="cover"
                     priority={index === firstImageIndex}
                     sizes="(max-width: 768px) 100vw, 48vw"
-                    className={styles.media}
                   />
                 )}
               </motion.div>
@@ -399,12 +378,12 @@ const MediaGallery = ({
                   .join(" ")}
                 onClick={() => setIndex(i)}
               >
-                <img
-                  src={thumbSource(item, posterFallback) || PLACEHOLDER_IMG}
+                <CloudinaryImage
+                  fill
+                  src={thumbSource(item, posterFallback)}
                   alt={video ? "" : productAlt(product, item)}
-                  loading="lazy"
-                  decoding="async"
-                  onError={onImageError}
+                  widths={THUMB_WIDTHS}
+                  sizes="72px"
                 />
                 {video ? (
                   <span className={styles.playBadge} aria-hidden="true">

@@ -1,9 +1,8 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { categoryPath } from "../../utils/categories";
-import { categoryThumbSrc } from "../../utils/catalogue";
-import { onImageError } from "../../utils/helpers";
-import { GlassCard } from "../ui";
+import { categoryPictureUrl } from "../../utils/catalogue";
+import { CloudinaryImage, GlassCard } from "../ui";
 import styles from "./CategoryCard.module.css";
 
 // =============================================================================
@@ -54,7 +53,7 @@ const CategoryCard = ({
   if (!category) return null;
 
   const name = category.displayName || category.name || "";
-  const thumb = categoryThumbSrc(category, product, { w: 480 });
+  const thumb = categoryPictureUrl(category, product);
   // "1 product", not "1 products". The noun is the caller's, the plural is not.
   const countLabel =
     count > 0 ? `${count} ${count === 1 ? countNoun.replace(/s$/, "") : countNoun}` : "";
@@ -74,12 +73,12 @@ const CategoryCard = ({
       >
         <span className={`sf-plate ${styles.plate}`}>
           {thumb ? (
-            <img
+            <CloudinaryImage
+              fill
               src={thumb}
               alt=""
-              loading="lazy"
-              decoding="async"
-              onError={onImageError}
+              widths={[320, 480, 640]}
+              sizes="(min-width: 1024px) 260px, (min-width: 768px) 30vw, 45vw"
             />
           ) : null}
         </span>

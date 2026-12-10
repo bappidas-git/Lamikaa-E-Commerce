@@ -26,11 +26,11 @@
 // of the first product in the category instead, so changing a category's image
 // in the admin moved the category page's banner and nothing else, and the
 // Rituals category — which holds no products at all — had no tile anywhere.
-// `categoryThumbSrc()` below is the one rule that fixes that everywhere at
+// `categoryPictureUrl()` below is the one rule that fixes that everywhere at
 // once, and the product cover stays as the LAST resort, so a category with no
 // picture of its own still gets a tile rather than an empty plate.
 // =============================================================================
-import { plateSrc, stageSrc } from "./product";
+import { plateSrc, primaryImageUrl } from "./product";
 import { categoryScopeIds } from "./categories";
 
 /** Does this product belong to this category (by id or by category record)? */
@@ -88,7 +88,9 @@ export const categoryImage = (category) =>
   trimmed(category?.image) || trimmed(category?.heroImage);
 
 /**
- * The delivery URL for a category's tile, at the size the surface asks for.
+ * The picture a category's tile shows, AS UPLOADED — what a surface hands to
+ * `<CloudinaryImage src>`, which frames it by the one rule every product
+ * picture follows (see utils/imageFrame.js).
  *
  * THE ORDER IS THE WHOLE POINT: the admin's own image, then its banner, then
  * the first product in the category, then nothing. Every category surface calls
@@ -103,11 +105,15 @@ export const categoryImage = (category) =>
  *                                     hands the Rituals tile the first step of
  *                                     the first ritual, which is not a member
  *                                     of the category at all)
- * @param {object}  [opts]             `{ w, ar }`, passed to `plateSrc()`
- * @returns {string} a delivery URL, or "" when there is nothing to show
+ * @returns {string} a picture URL, or "" when there is nothing to show
  */
-export const categoryThumbSrc = (category, fallbackProduct = null, opts) => {
-  const own = categoryImage(category);
-  if (own) return plateSrc(own, opts);
-  return fallbackProduct ? stageSrc(fallbackProduct, opts) : "";
-};
+export const categoryPictureUrl = (category, fallbackProduct = null) =>
+  categoryImage(category) || (fallbackProduct ? primaryImageUrl(fallbackProduct) : "");
+
+/**
+ * The same picture as a DELIVERY URL, whole and at its own shape, at the width
+ * the caller asks for (`{ w }`, passed to `plateSrc()`) — for the places that
+ * need a URL string rather than an <img>.
+ */
+export const categoryThumbSrc = (category, fallbackProduct = null, opts) =>
+  plateSrc(categoryPictureUrl(category, fallbackProduct), opts);

@@ -226,11 +226,8 @@ const ProductChapter = ({
               <CloudinaryImage
                 src={media?.url}
                 alt={productAlt(p, media)}
-                ar="4:5"
-                gravity="center"
                 plate
-                fit="cover"
-                aspectRatio="4 / 5"
+                aspectRatio="var(--sf-product-ratio)"
                 widths={PLATE_WIDTHS}
                 sizes={PLATE_SIZES}
                 className={styles.plate}

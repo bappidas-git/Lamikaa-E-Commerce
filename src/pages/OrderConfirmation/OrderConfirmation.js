@@ -45,13 +45,11 @@ import {
   formatCurrency,
   formatDate,
   normalizeOrderAddress,
-  onImageError,
-  PLACEHOLDER_IMG,
 } from "../../utils/helpers";
-import { plateSrc } from "../../utils/product";
 import {
   Button,
   Chip,
+  CloudinaryImage,
   EmptyState,
   ErrorState,
   GlassCard,
@@ -579,11 +577,12 @@ const OrderConfirmation = () => {
               {orderItems.map((item, index) => (
                 <li key={index} className={styles.line}>
                   <span className={`sf-plate ${styles.thumb}`}>
-                    <img
-                      src={plateSrc(item.image, { w: 160 }) || PLACEHOLDER_IMG}
+                    <CloudinaryImage
+                      fill
+                      src={item.image}
                       alt={item.name || "Product"}
-                      loading="lazy"
-                      onError={onImageError}
+                      widths={[152, 228]}
+                      sizes="76px"
                     />
                   </span>
                   <div className={styles.lineBody}>

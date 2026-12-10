@@ -19,11 +19,10 @@ import {
   getRitualMenuCategories,
   getShopMenuTree,
 } from "../../utils/categories";
-import { categoryThumbSrc, firstProductForCategory } from "../../utils/catalogue";
-import { onImageError } from "../../utils/helpers";
+import { categoryPictureUrl, firstProductForCategory } from "../../utils/catalogue";
 import { ROUTES } from "../../utils/constants";
 import Logo from "../brand/Logo";
-import { Accordion, Button, Drawer } from "../ui";
+import { Accordion, Button, CloudinaryImage, Drawer } from "../ui";
 import styles from "./SidebarMenu.module.css";
 
 // =============================================================================
@@ -211,14 +210,11 @@ const SidebarMenu = ({ open, onClose, onOpenAuth }) => {
         cat,
         children,
         // The category's own "Card image" from the admin, and only when it has
-        // none the cover of the first product in it (utils/catalogue.js). 32px
-        // slot, requested at 2x for retina, padded to the plate's 1:1 so a wide
-        // banner letterboxes instead of being cut.
-        thumb: categoryThumbSrc(
-          cat,
-          firstProductForCategory(catalogue.products, cat),
-          { w: 64 }
-        ),
+        // none the cover of the first product in it (utils/catalogue.js), as
+        // uploaded: the 32px plate frames it by the rule every product picture
+        // follows, so a portrait cover or a wide banner is shown whole with its
+        // own edges continued rather than cut or banded.
+        thumb: categoryPictureUrl(cat, firstProductForCategory(catalogue.products, cat)),
       })),
     [catalogue]
   );
@@ -315,18 +311,11 @@ const SidebarMenu = ({ open, onClose, onOpenAuth }) => {
               aria-current={pathname === to ? "page" : undefined}
             >
               <span className={`sf-plate ${styles.catThumb}`} aria-hidden="true">
+                {/* An admin-typed URL can 404; `CloudinaryImage` falls back to
+                    the placeholder, a quieter failure than a torn-image glyph
+                    in a 32px slot. */}
                 {thumb ? (
-                  <img
-                    src={thumb}
-                    alt=""
-                    width="32"
-                    height="32"
-                    loading="lazy"
-                    decoding="async"
-                    /* An admin-typed URL can 404; the placeholder is a quieter
-                       failure than a torn-image glyph in a 32px slot. */
-                    onError={onImageError}
-                  />
+                  <CloudinaryImage fill src={thumb} alt="" widths={[64, 96]} sizes="32px" />
                 ) : null}
               </span>
               <span className={styles.catName}>

@@ -1,5 +1,5 @@
 import brand from "../config/brand";
-import { cld, isCloudinary } from "./cloudinary";
+import { cld } from "./cloudinary";
 import { getProductMinPrice } from "./helpers";
 
 // =============================================================================
@@ -321,66 +321,44 @@ export const productVideos = (product) =>
   productMedia(product).filter((row) => row.type === "video");
 
 /**
- * The delivery URL for ANY picture that sits on a plate — a product cover, a
- * category tile, a banner reused as a thumbnail.
+ * The delivery URL for ANY picture a frame shows — a product cover, a category
+ * tile, a banner reused as a thumbnail — WHOLE, AT ITS OWN SHAPE.
  *
- * THE WHOLE SHOT, ALWAYS. A cover is a photograph of packaging, and packaging
- * IS the product — so nothing here cuts. `c_pad` letterboxes the complete frame
- * to the plate's ratio on a ground sampled from the shot's own edges (`b_auto`),
- * which is what lets a portrait bottle and a landscape pack sit in the same
- * square grid with neither of them losing a millimetre. A non-Cloudinary URL (a
- * placeholder host, an admin-typed link) takes the plain width transform, which
- * `cld()` returns unchanged for such hosts.
+ * THIS DOES NOT RESHAPE THE PICTURE, and that is the point of it. It used to:
+ * `c_pad` letterboxed every picture to the plate's ratio on a ground sampled
+ * from its edges (`b_auto`), and a twin helper `c_fill`ed the editorial stages
+ * at the server. Both decided, once per surface and before anyone knew the
+ * picture's shape, how it would meet its frame — so the day the covers became
+ * 3:4 portraits one photo was perfect in the hero, zoomed 1.25x on its own page
+ * (cut square here, cut to 4:5 again by the browser) and sat between two bands
+ * of the wrong colour on every card and menu row. The frame now decides, in the
+ * browser, from both real shapes: `ui/CloudinaryImage` with its default smart
+ * fit, by the one rule in utils/imageFrame.js. A picture reaches it untouched
+ * except for size and format, so no surface can cut it twice.
  *
- * IT TAKES A URL, NOT A RECORD, because the two things that need it are not
- * the same shape: `stageSrc()` below hands it a product's primary image, and
- * `categoryThumbSrc()` (utils/catalogue.js) hands it the URL the admin typed
- * into a category's "Card image" field. One delivery rule, two callers — a
- * category tile is sized, formatted and letterboxed exactly like the product
- * cover it sits beside.
+ * Use it where a URL STRING is needed rather than an <img> — an MUI Avatar in
+ * the admin, a share image, structured data. A surface that renders the picture
+ * should render `<CloudinaryImage src={rawUrl} …>` and let it build the srcset.
+ *
+ * `c_limit`: a request wider than the master returns the master rather than an
+ * upscaled, bigger and blurrier copy of it. A non-Cloudinary URL (a placeholder
+ * host, an admin-typed link) is returned unchanged.
+ *
+ * IT TAKES A URL, NOT A RECORD, because the things that need it are not the
+ * same shape: `stageSrc()` below hands it a product's primary image, and the
+ * admin's tables hand it a category's or an offer's own image field.
  */
-export const plateSrc = (url, { w = 900, ar = "1:1" } = {}) => {
+export const plateSrc = (url, { w = 900 } = {}) => {
   const clean = trimmedUrl(url);
   if (!clean) return "";
-  if (!isCloudinary(clean)) return cld(clean, { w });
-  return cld(clean, { ar, pad: true, w });
+  return cld(clean, { w, limit: true });
 };
 
-/** The delivery URL for a product's hero/stage image, or "" when it has none. */
+/** The delivery URL for a product's primary picture, whole, or "" when it has none. */
 export const stageSrc = (product, opts) => plateSrc(primaryImage(product)?.url, opts);
 
-/**
- * The delivery URL for a picture that FILLS its frame — the twin of
- * `plateSrc()` above, and the other half of one rule.
- *
- * A LABEL is padded, because on a label the artwork is the product and a sliced
- * line of type is a defect. A photographed SCENE has margin to give, and the
- * same pad spends a fifth of a 4:5 stage on a band of sampled brown across the
- * top and the foot of it — so the editorial stages (the hero's product card,
- * the home chapters, the PDP) fill instead: `c_fill,g_center` at the server and
- * `object-fit: cover` in the browser. Pass both together; the delivered file and
- * the CSS box have to agree on which one is happening.
- *
- * `g_center` rather than `g_auto` because it is deterministic — eight products
- * in a row crop the same way, which is what makes a carousel of them read as a
- * range rather than as eight photographs.
- *
- * It takes a URL, not a record, for the reason `plateSrc()` does: a product's
- * primary image and an admin-typed poster link are not the same shape, and the
- * delivery rule is the same for both.
- */
-export const fillSrc = (url, { w = 900, ar = "4:5" } = {}) => {
-  const clean = trimmedUrl(url);
-  if (!clean) return "";
-  if (!isCloudinary(clean)) return cld(clean, { w });
-  return cld(clean, { ar, gravity: "center", w });
-};
-
-/** The same, for a product's primary image — what the hero's card and the
-    editorial chapters fill their frames with, and what a picture OF either
-    (the admin's hero preview) has to ask for to be telling the truth. */
-export const stageFillSrc = (product, opts) =>
-  fillSrc(primaryImage(product)?.url, opts);
+/** The product's primary picture as uploaded — what `<CloudinaryImage src>` takes. */
+export const primaryImageUrl = (product) => trimmedUrl(primaryImage(product)?.url);
 
 /** Alt text for one media row: the row's own, then the product name. */
 export const productAlt = (product, media) =>
@@ -438,8 +416,7 @@ const product = {
   productVideos,
   plateSrc,
   stageSrc,
-  fillSrc,
-  stageFillSrc,
+  primaryImageUrl,
   productAlt,
   isPriceKnown,
   resolvePrice,

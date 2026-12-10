@@ -8,6 +8,7 @@ import ValueChain from "../../components/brand/ValueChain";
 import {
   Button,
   ContentBlocks,
+  FocusImage,
   GlassCard,
   SectionHeading,
   Skeleton,
@@ -18,8 +19,6 @@ import { RISE, reveal } from "../../theme/motion";
 import { parseBlocks } from "../../utils/contentBlocks";
 import { pillarsTitle } from "../../utils/pillars";
 import { ROUTES } from "../../utils/constants";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
 import { breadcrumbJsonLd } from "../../utils/seo";
 import styles from "./About.module.css";
 
@@ -158,15 +157,15 @@ const About = () => {
       <header className={styles.head}>
         <div className={`sf-placeholder-media ${styles.band}`}>
           {copy.heroImage ? (
-            <img
+            <FocusImage
               className={styles.bandImage}
-              {...responsiveImage(copy.heroImage)}
+              src={copy.heroImage}
               alt=""
               /* Above the fold at every width — the one image on this route
-                 that must not wait for a lazy pass. */
+                 that must not wait for a lazy pass. Cropped around its subject
+                 to the band's shape at this width. */
               loading="eager"
               decoding="async"
-              onError={onImageError}
             />
           ) : null}
         </div>
@@ -228,13 +227,12 @@ const About = () => {
           {...(reduceMotion ? {} : { animate: RESTING })}
           {...reveal(reduceMotion, { inView: true, amount: 0.2 })}
         >
-          <img
+          <FocusImage
             className={styles.plateImage}
-            {...responsiveImage(copy.image2)}
+            src={copy.image2}
             alt=""
             loading="lazy"
             decoding="async"
-            onError={onImageError}
           />
         </motion.div>
       ) : null}

@@ -262,6 +262,10 @@
    work the extra pixel would: at 3x the browser paints this as a crisp physical
    line rather than the soft half-pixel a 1px CSS border gives a desktop. */
 .sf-plate {
+  /* Positioned so a picture can be laid over the plate's whole box
+     (`<CloudinaryImage fill>`) without the plate's grid having to resolve a
+     percentage height — which an auto-sized row does not do in every shape. */
+  position: relative;
   background: var(--sf-color-surface);
   border: 1px solid var(--sf-plate-border);
   border-radius: var(--sf-radius-lg);

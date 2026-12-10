@@ -333,6 +333,18 @@
   --sf-radius-xl: 28px;
   --sf-radius-pill: 999px;
 
+  /* ---- Product frame ---------------------------------------------------- */
+  /* THE ONE SHAPE every large product picture is framed in: the card plate,
+     the product page's stage, the chapters, the Deal of the Day, the Shop
+     menu's featured card, the hero's card on a wide screen. The covers are
+     designed 3:4 portraits; 4:5 holds one with 3% trimmed off the top and the
+     foot, which is why it looks the same — and right — everywhere. A picture of
+     another shape is shown whole with its own edges continued around it
+     (`CloudinaryImage`'s smart framing), never cut further. Mirrored in
+     utils/imageFrame.js PRODUCT_FRAME. Small square thumbnails (menus, cart
+     lines, gallery rails) stay 1:1 and use the same rule. */
+  --sf-product-ratio: 4 / 5;
+
   /* ---- Spacing scale (4px base) ---------------------------------------- */
   --sf-space-1: 4px;
   --sf-space-2: 8px;

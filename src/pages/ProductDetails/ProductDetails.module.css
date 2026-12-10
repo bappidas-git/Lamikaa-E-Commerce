@@ -54,11 +54,12 @@
    two stylesheets together. */
 .mediaColumn .stage {
   width: 100%;
-  aspect-ratio: 1;
+  /* The product frame, at every width — the gallery's own. */
+  aspect-ratio: var(--sf-product-ratio);
   --sf-stage-chrome: 196px;
   --sf-stage-max-h: max(240px, calc(100vh - var(--sf-stage-chrome)));
-  /* 1:1 here, so the width that produces the budget IS the budget. */
-  max-width: var(--sf-stage-max-h);
+  /* A 4:5 plate is four fifths as wide as it is tall. */
+  max-width: calc(var(--sf-stage-max-h) * 4 / 5);
   margin-inline: auto;
 }
 
@@ -202,10 +203,8 @@
   }
 
   .mediaColumn .stage {
-    aspect-ratio: 4 / 5;
     /* A 64px masthead from here up, and no BottomNav over the foot. */
     --sf-stage-chrome: 148px;
-    max-width: calc(var(--sf-stage-max-h) * 4 / 5);
   }
 
   .benefits {

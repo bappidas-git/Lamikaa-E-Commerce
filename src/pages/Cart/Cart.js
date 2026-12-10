@@ -7,15 +7,16 @@ import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
 import useSeo from "../../hooks/useSeo";
-import {
-  onImageError,
-  PLACEHOLDER_IMG,
-  productPath,
-} from "../../utils/helpers";
-import { cld } from "../../utils/cloudinary";
+import { productPath } from "../../utils/helpers";
 import { ROUTES } from "../../utils/constants";
 import { DURATION, INSTANT, tween } from "../../theme/motion";
-import { Button, EmptyState, GlassCard, SectionHeading } from "../../components/ui";
+import {
+  Button,
+  CloudinaryImage,
+  EmptyState,
+  GlassCard,
+  SectionHeading,
+} from "../../components/ui";
 import LegalNote from "../../components/brand/LegalNote";
 import CrossSell from "../../components/cart/CrossSell";
 import QuantityStepper from "../../components/storefront/QuantityStepper";
@@ -53,12 +54,6 @@ import styles from "./Cart.module.css";
 // Checkout control; stacking them and duplicating the CTA was the alternative,
 // and it costs 128px of a phone to say one thing twice.
 // =============================================================================
-
-/** The plate image for a cart LINE, which stores a bare URL and nothing else. */
-const lineThumb = (item) =>
-  item?.image
-    ? cld(item.image, { w: 240, ar: "1:1", pad: true })
-    : PLACEHOLDER_IMG;
 
 /** The stepper's ceiling: real stock when the line carries it, else none. */
 const stockCap = (item) =>
@@ -396,11 +391,14 @@ const Cart = () => {
                           tabIndex={-1}
                           aria-hidden="true"
                         >
-                          <img
-                            src={lineThumb(item)}
+                          {/* A cart line stores a bare URL; the plate frames it
+                              by the rule every product picture follows. */}
+                          <CloudinaryImage
+                            fill
+                            src={item.image}
                             alt=""
-                            loading="lazy"
-                            onError={onImageError}
+                            widths={[192, 288]}
+                            sizes="96px"
                           />
                         </Link>
 

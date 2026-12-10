@@ -13,7 +13,8 @@ import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import brand from "../../config/brand";
-import { normalizeProduct, plateSrc, syncProductMedia, validateMedia } from "../../utils/product";
+import { normalizeProduct, syncProductMedia, validateMedia } from "../../utils/product";
+import CloudinaryImage from "../../components/ui/CloudinaryImage";
 import ProductFormSections from "./components/ProductFormSections";
 
 // Every key a LAMIKAA product carries (PRODUCTS.md §6). A new product starts
@@ -581,8 +582,14 @@ const AdminProducts = () => {
                     <TableRow key={p.id} hover>
                       <TableCell>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                          <Avatar src={plateSrc(p.images?.[0], { w: 96 }) || undefined} alt="" variant="rounded" sx={{ width: 48, height: 48, bgcolor: "action.hover" }}>
-                            <Icon icon="mdi:package-variant" style={{ fontSize: 22 }} />
+                          {/* Framed by the storefront's own rule, so the table shows
+                              the cover the way every card will. */}
+                          <Avatar alt="" variant="rounded" sx={{ width: 48, height: 48, bgcolor: "action.hover" }}>
+                            {p.images?.[0] ? (
+                              <CloudinaryImage fill src={p.images[0]} alt="" widths={[96, 144]} sizes="48px" />
+                            ) : (
+                              <Icon icon="mdi:package-variant" style={{ fontSize: 22 }} />
+                            )}
                           </Avatar>
                           <Box>
                             <Typography variant="body2" fontWeight={500}>{p.name}</Typography>

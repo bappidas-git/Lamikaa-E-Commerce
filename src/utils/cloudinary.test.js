@@ -4,6 +4,7 @@
 // added for the brand lockups (`trim`, `background`) are pinned here alongside
 // the invariants the rest of the catalogue already depends on.
 import {
+  arCondition,
   cld,
   cldVideo,
   cldVideoFrame,
@@ -91,6 +92,65 @@ describe("cld", () => {
       `${UPLOAD}/e_trim/f_auto,q_auto,w_480/v1789379844/new_logo.png 480w, ` +
         `${UPLOAD}/e_trim/f_auto,q_auto,w_960/v1789379844/new_logo.png 960w`
     );
+  });
+});
+
+// A PHOTOGRAPH's crop is conditional on the source's own shape, decided by
+// Cloudinary from the file (hooks/useFocusImage.js): one URL returns either the
+// subject-centred crop or the whole picture, sized for the frame it will be
+// contained in.
+describe("cld — a conditional crop (`when`)", () => {
+  const BAND = `${UPLOAD}/v1796652385/slide.webp`;
+
+  it("wraps the fill in the condition, with the whole picture sized to the frame's box", () => {
+    const url = cld(BAND, { ar: "4:1", gravity: "auto", when: "ar_gte_1.3", w: 1440, limit: true });
+    expect(chain(url)).toEqual([
+      "if_ar_gte_1.3",
+      "c_fill,g_auto,ar_4:1",
+      // 1440 wide at 4:1 is a 360px-tall box: a square arrives at 360, not 1254.
+      "if_else",
+      "c_limit,w_1440,h_360",
+      "if_end",
+      "f_auto,q_auto,w_1440,c_limit",
+    ]);
+  });
+
+  it("sizes the whole picture per srcset rung", () => {
+    const set = srcSet(BAND, [480, 960], { ar: "2:1", gravity: "auto", when: "ar_gte_0.9", limit: true });
+    expect(set).toContain("c_limit,w_480,h_240/if_end/f_auto,q_auto,w_480,c_limit/");
+    expect(set).toContain("c_limit,w_960,h_480/if_end/f_auto,q_auto,w_960,c_limit/");
+  });
+
+  it("is the plain fill without a condition", () => {
+    expect(chain(cld(BAND, { ar: "16:10", gravity: "auto", w: 480 }))).toEqual([
+      "c_fill,g_auto,ar_16:10",
+      "f_auto,q_auto,w_480",
+    ]);
+  });
+
+  it("strips back to the upload like any other chain", () => {
+    const url = cld(BAND, { ar: "4:1", gravity: "auto", when: "ar_gte_1.3", w: 1440 });
+    expect(originalUpload(url)).toBe(BAND);
+  });
+});
+
+describe("arCondition()", () => {
+  it("writes a range of source shapes as a Cloudinary condition", () => {
+    expect(arCondition({ min: 1.3, max: Infinity })).toBe("ar_gte_1.3");
+    expect(arCondition({ min: 0, max: 1.25 })).toBe("ar_lte_1.25");
+    expect(arCondition({ min: 0.45, max: 1 / 0.45 })).toBe("ar_gte_0.45_and_ar_lte_2.23");
+  });
+
+  it("rounds outward, so a bound never shuts out the shape it came from", () => {
+    // 2 x 0.45 is 0.8999999999999999 in float.
+    expect(arCondition({ min: 2 * (1 - 0.55) })).toBe("ar_gte_0.9");
+    expect(arCondition({ min: 0.726 })).toBe("ar_gte_0.72");
+    expect(arCondition({ max: 1.251 })).toBe("ar_lte_1.26");
+  });
+
+  it("is empty for a range that admits everything", () => {
+    expect(arCondition({ min: 0, max: Infinity })).toBe("");
+    expect(arCondition()).toBe("");
   });
 });
 

@@ -7,6 +7,7 @@ import { useDealsConfig } from "../../context/DealsConfigContext";
 import ProductCard from "../../components/storefront/ProductCard";
 import {
   Button,
+  CloudinaryImage,
   EmptyState,
   ErrorState,
   GlassCard,
@@ -21,10 +22,8 @@ import {
   buildCartItem,
   productPath,
   copyToClipboard,
-  PLACEHOLDER_IMG,
-  onImageError,
 } from "../../utils/helpers";
-import { isPriceKnown, stageSrc } from "../../utils/product";
+import { isPriceKnown, primaryImageUrl } from "../../utils/product";
 import { resolveCountdownTarget, diffToParts } from "../../utils/dealsConfig";
 import { reveal } from "../../theme/motion";
 import { ROUTES } from "../../utils/constants";
@@ -496,17 +495,18 @@ const DealFeature = ({ product, categoryName, onAddToCart, index, reduceMotion }
     >
       <div className={styles.featureMedia}>
         <Link to={productPath(product)} className={styles.plate} aria-label={product.name}>
-          {/* Through `stageSrc`, like every other product plate: the WHOLE frame,
-              sized for this box and padded to 4:5 on a ground sampled from the
-              shot's own edges. The raw `images[0]` this used to render was the
-              full multi-megapixel upload, and the plate then cut a 4:5 window
-              out of it — the feature showed a slice of the pack at the cost of
-              downloading all of it. */}
-          <img
-            src={stageSrc(product, { w: 900, ar: "4:5" }) || PLACEHOLDER_IMG}
+          {/* The cover as uploaded, in the product frame, framed by the rule
+              every product picture follows — filled when that costs a sliver,
+              shown whole with its own edges continued when it would cost more
+              — and delivered at this box's size, never the multi-megapixel
+              master. */}
+          <CloudinaryImage
+            fill
+            src={primaryImageUrl(product)}
             alt={product.name}
-            loading="lazy"
-            onError={onImageError}
+            widths={[480, 640, 900, 1080]}
+            sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+            className={styles.picture}
           />
         </Link>
         {discount > 0 && (

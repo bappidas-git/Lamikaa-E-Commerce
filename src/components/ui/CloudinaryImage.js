@@ -1,42 +1,132 @@
-import React, { forwardRef } from "react";
+import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { cld, isCloudinary, srcSet, SRCSET_WIDTHS } from "../../utils/cloudinary";
 import { PLACEHOLDER_IMG, onImageError } from "../../utils/helpers";
+import { FRAME_TOLERANCE, focusLayout, frameLayout } from "../../utils/imageFrame";
+import observeFrame from "../../utils/observeFrame";
+import useFocusImage from "../../hooks/useFocusImage";
 import styles from "./CloudinaryImage.module.css";
 
 // =============================================================================
-// CloudinaryImage — one responsive <img>, with the delivery rules built in
+// CloudinaryImage — one responsive <img>, with the delivery AND framing rules
+// built in
 // =============================================================================
 //
-// The delivery rule for the whole rebuild is that a raw upload URL is never
-// served at full size: the covers are multi-megapixel and the wordmark master is
-// 2073x758. `cld()` inserts `f_auto,q_auto,w_…` after `/upload/`, and `srcSet()`
-// offers the five real layout widths, so the browser picks the file it needs.
-// Anything that is not a Cloudinary upload URL — a placeholder host, an
-// admin-typed link, a data URI — passes through untouched and simply gets no
-// srcset. Callers never have to ask where an image came from.
+// DELIVERY. A raw upload URL is never served at full size: the covers are
+// multi-megapixel and the wordmark master is 2073x758. `cld()` inserts
+// `f_auto,q_auto,w_…` after `/upload/`, and `srcSet()` offers the real layout
+// widths, so the browser picks the file it needs. Anything that is not a
+// Cloudinary upload URL — a placeholder host, an admin-typed link, a data URI —
+// passes through untouched and simply gets no srcset. Callers never have to ask
+// where an image came from.
 //
-// LAYOUT SHIFT. The wrapper takes `aspectRatio` and reserves the box before the
-// bytes arrive, which is the whole reason this renders a wrapper at all. `plate`
-// wraps it in `.sf-plate` instead — the 1:1 surface a FLAT LABEL is centred on
-// and never cropped to, because on a label the artwork is the product and a
-// sliced line of type is a defect.
+// FRAMING — `fit="smart"`, THE DEFAULT. Every picture on this storefront is a
+// link an admin pasted, of whatever shape the admin had, and it is shown in
+// frames of other shapes. Deciding at the server how to reconcile the two
+// (`c_pad` on one surface, `c_fill` on the next) is what made one product photo
+// look right in the hero, zoomed on its own page and banded in every menu.
+// Smart framing delivers the picture at ITS OWN shape and lets the browser,
+// which knows both shapes, apply one rule (utils/imageFrame.js):
 //
-// `gravity` + `fit="cover"` is the other half of that rule, for the surfaces
-// whose art is a PHOTOGRAPH rather than a label: a lifestyle scene has margin
-// to give, and a frame it fills edge to edge beats the same frame with a
-// `b_auto` band across the top and the foot of it. Pass both together — the
-// delivered file and the CSS box have to agree on which one is happening.
+//   * filling the frame costs at most `tolerance` of the picture → it fills;
+//   * otherwise the whole picture is shown, and the room around it is painted
+//     with the picture's own edges, continued and softened — no sampled band,
+//     no seam, nothing cut, whatever was uploaded.
+//
+// The picture is held invisible for the instant between its bytes arriving and
+// that decision being made (one layout pass, in the load handler, before the
+// browser paints), so nobody ever sees it framed the wrong way first. The
+// decision is re-made whenever the frame changes size.
+//
+// THE FRAME HAS TO HAVE A SHAPE. `aspectRatio` reserves the box before the bytes
+// arrive; `plate` makes the wrapper an `.sf-plate` (1:1 unless `aspectRatio`
+// says otherwise); `fill` lays the wrapper over its positioned parent — which is
+// how a picture goes INTO an existing plate, card or stage whose own CSS owns
+// the shape. Without any of them the picture sizes itself, and smart framing has
+// nothing to do (the frame IS the picture's shape).
+//
+// FRAMING — `fit="focus"`, FOR PHOTOGRAPHS. A ritual's scene, a page's opening
+// band, a column picture: the frame is the composition, so the picture fills
+// it, cropped by Cloudinary around its SUBJECT (`c_fill,g_auto`) to the frame's
+// measured shape — a face survives a wide card instead of being cut at the eyes
+// by a centred crop. A crop that would gut the picture (a square slide in a 4:1
+// band) is refused at the server, and the picture arrives whole and is framed
+// exactly like a product picture: contained, its edges continued. `whole={false}`
+// turns that off for a backdrop, which always fills. See hooks/useFocusImage.js
+// and utils/imageFrame.js.
+//
+// WHERE A WHOLE PICTURE SITS is the frame's to say, through the inherited CSS
+// custom property `--sf-picture-align`: 0 at the start (left / top), 0.5 centred
+// (the default), 1 at the end. A band whose panel rises into its lower-left
+// corner sets 1 at the widths where the panel overlaps, and the picture moves
+// clear of it. It is read each time the frame is measured, so a media query can
+// change it.
+//
+// `fit="cover"` and `fit="contain"` are still here for the rest: a full-bleed
+// backdrop with a merchant-chosen focal point, the admin's media manager. Those,
+// and only those, honour `ar` / `pad` / `gravity` — in smart mode the delivered
+// file is never reshaped, because the reshaping is the bug.
 //
 // `priority` is for the one image above the fold (the hero, a PDP stage): eager
 // loading plus `fetchpriority="high"`. The attribute is spelled in LOWERCASE
 // deliberately — React 18.2 does not know the camelCase `fetchPriority` prop and
 // warns on it, while the lowercase spelling passes straight through to the DOM.
-// `home/HeroCarousel` passes `priority` on its first slide for exactly this.
 //
-// A broken URL falls back to the inline SVG placeholder once (`onImageError` is
-// loop-guarded), so a dead link degrades to an on-palette well rather than to a
-// browser's broken-image glyph.
+// A broken URL falls back to the untransformed upload, then to the inline SVG
+// placeholder (`onImageError` is loop-guarded), so a dead link degrades to an
+// on-palette well rather than to a browser's broken-image glyph. A caller's own
+// `onError` REPLACES that chain (a full-screen backdrop wants no "No Image"
+// plate); call `onImageError(event)` from it to keep the chain as well.
 // =============================================================================
+
+// `useLayoutEffect` warns when rendered without a DOM; nothing here renders on a
+// server today, but a component this low in the tree should not be the reason a
+// future prerender is noisy.
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+// Every style property a band is given, so a re-frame (a frame that turned from
+// portrait to landscape, say) never leaves a stale `left` beside a new `top`.
+const BAND_PROPS = [
+  "top",
+  "right",
+  "bottom",
+  "left",
+  "width",
+  "height",
+  "backgroundImage",
+  "backgroundSize",
+  "backgroundPosition",
+  "filter",
+];
+
+const cssLength = (value) => (typeof value === "number" ? `${value}px` : value);
+
+const paintBand = (node, box, blur, url) => {
+  if (!node) return;
+  const { style } = node;
+  BAND_PROPS.forEach((prop) => {
+    style[prop] = "";
+  });
+  if (!box || !url) return;
+  Object.entries(box).forEach(([prop, value]) => {
+    style[prop] = cssLength(value);
+  });
+  // A delivery URL never holds a quote, but an admin-typed one could.
+  style.backgroundImage = `url("${String(url).replace(/["\\\n]/g, encodeURIComponent)}")`;
+  style.filter = `blur(${blur}px)`;
+};
+
+// Where a whole picture sits along its frame's spare room, from the frame's own
+// (inherited) `--sf-picture-align`; the centre when nothing says otherwise.
+const readAlign = (node) => {
+  if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") return 0.5;
+  const value = parseFloat(window.getComputedStyle(node).getPropertyValue("--sf-picture-align"));
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0.5;
+};
+
+const assignRef = (ref, node) => {
+  if (typeof ref === "function") ref(node);
+  else if (ref) ref.current = node;
+};
 
 const CloudinaryImage = forwardRef(function CloudinaryImage(
   {
@@ -45,7 +135,10 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     widths = SRCSET_WIDTHS,
     sizes = "100vw",
     aspectRatio,
-    fit = "contain",
+    fit = "smart",
+    tolerance = FRAME_TOLERANCE,
+    whole = true,
+    fill = false,
     plate = false,
     crop,
     ar,
@@ -57,42 +150,130 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     className = "",
     imgClassName = "",
     style,
-    onError,
+    onError = onImageError,
+    onLoad,
     ...rest
   },
   ref
 ) {
-  const transform = { crop, ar, pad, gravity, limit };
+  const smart = fit === "smart";
+  const focus = fit === "focus";
+  // Both are framed in the browser, once the picture's shape is known: the
+  // fit is decided per frame, and the extension bands are drawn when needed.
+  const framed = smart || focus;
+  // Smart framing is decided in the browser, so the file keeps its own shape:
+  // a source crop (which an admin recorded on purpose) still applies, a reshape
+  // never does. `limit` because a rung wider than the master would only be an
+  // upscale — a bigger, blurrier file of the same picture.
+  const transform = smart ? { crop, limit: true } : { crop, ar, pad, gravity, limit };
   const cloudinary = isCloudinary(src);
 
   // The `src` fallback is a MIDDLE width, not the largest: it is only used by
   // browsers that ignore srcset, and handing those the 1920 file is a penalty
   // paid by exactly the clients least able to afford it.
   const fallbackWidth = widths[Math.floor(widths.length / 2)] || widths[0];
-  const resolved = src ? cld(src, { ...transform, w: fallbackWidth }) : PLACEHOLDER_IMG;
-  const set = src && cloudinary ? srcSet(src, widths, transform) : undefined;
+  let resolved = src ? cld(src, { ...transform, w: fallbackWidth }) : PLACEHOLDER_IMG;
+  let set = src && cloudinary ? srcSet(src, widths, transform) : undefined;
+
+  // A photograph's crop waits for its frame to be measured (before the first
+  // paint); until then nothing is fetched, so no second file is ever asked for.
+  const photo = useFocusImage(focus ? src : "", { widths, sizes, whole });
+  if (focus && src) {
+    resolved = photo.src;
+    set = photo.srcSet;
+  }
+  // The crop the CURRENT file was asked for, for the frame to compare the
+  // delivered shape against — a ref, so `reframe` stays one stable function.
+  const cropRef = useRef(photo.crop);
+  cropRef.current = photo.crop;
+
+  const wrapRef = useRef(null);
+  const imgRef = useRef(null);
+  const bandARef = useRef(null);
+  const bandBRef = useRef(null);
+
+  const photoRef = photo.ref;
+  const setImgRef = useCallback(
+    (node) => {
+      imgRef.current = node;
+      photoRef.current = node;
+      assignRef(ref, node);
+    },
+    [ref, photoRef]
+  );
+
+  // Measure the two shapes and apply the answer — imperatively, so it lands in
+  // the same frame the picture first paints in rather than one render later.
+  const reframe = useCallback(() => {
+    if (!framed) return;
+    const wrap = wrapRef.current;
+    const img = imgRef.current;
+    if (!wrap || !img || !img.complete || !img.naturalWidth || !img.naturalHeight) return;
+    const measured = {
+      naturalWidth: img.naturalWidth,
+      naturalHeight: img.naturalHeight,
+      frameWidth: wrap.clientWidth,
+      frameHeight: wrap.clientHeight,
+      align: readAlign(wrap),
+    };
+    const { fit: chosen, bands, position } = focus
+      ? focusLayout({ ...measured, crop: cropRef.current || "", whole })
+      : frameLayout({ ...measured, tolerance });
+    wrap.setAttribute("data-fit", chosen);
+    img.style.objectPosition = position || "";
+    const url = img.currentSrc || img.src;
+    paintBand(bandARef.current, bands?.a, bands?.blur, url);
+    paintBand(bandBRef.current, bands?.b, bands?.blur, url);
+    if (bands) wrap.setAttribute("data-extend", bands.axis);
+    else wrap.removeAttribute("data-extend");
+  }, [framed, focus, tolerance, whole]);
+
+  // A picture already in the memory cache can be complete before its load event
+  // is dispatched; frame it now rather than paint it pending for a frame. Then
+  // follow the frame's size for as long as the picture is on the page.
+  useIsomorphicLayoutEffect(() => {
+    if (!framed) return undefined;
+    reframe();
+    return observeFrame(wrapRef.current, reframe);
+  }, [framed, reframe]);
+
+  const handleLoad = (event) => {
+    reframe();
+    if (focus) photo.onLoad();
+    onLoad?.(event);
+  };
 
   const handleError = (event) => {
-    onImageError(event);
     onError?.(event);
   };
 
+  const fitClass = framed ? "" : fit === "cover" ? styles.cover : styles.contain;
+
   return (
     <span
+      ref={wrapRef}
       className={[
         plate ? "sf-plate" : "",
         placeholder ? "sf-placeholder-media" : "",
         styles.wrap,
+        fill ? styles.fill : "",
+        framed ? styles.framed : "",
         className,
       ]
         .filter(Boolean)
         .join(" ")}
       // `.sf-plate` brings its own 1:1; an explicit ratio still wins, which is
-      // what a 4:5 editorial plate needs.
-      style={{ aspectRatio, ...style }}
+      // what a 4:5 product plate needs.
+      style={aspectRatio ? { aspectRatio, ...style } : style}
     >
+      {framed ? (
+        <>
+          <span ref={bandARef} className={styles.band} aria-hidden="true" />
+          <span ref={bandBRef} className={styles.band} aria-hidden="true" />
+        </>
+      ) : null}
       <img
-        ref={ref}
+        ref={setImgRef}
         src={resolved}
         srcSet={set}
         sizes={set ? sizes : undefined}
@@ -100,10 +281,9 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
         loading={priority ? "eager" : "lazy"}
         decoding={priority ? "sync" : "async"}
         fetchpriority={priority ? "high" : undefined}
+        onLoad={handleLoad}
         onError={handleError}
-        className={[styles.img, fit === "cover" ? styles.cover : styles.contain, imgClassName]
-          .filter(Boolean)
-          .join(" ")}
+        className={[styles.img, fitClass, imgClassName].filter(Boolean).join(" ")}
         {...rest}
       />
     </span>

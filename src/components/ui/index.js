@@ -25,6 +25,7 @@ export { default as Accordion } from "./Accordion";
 export { default as Button } from "./Button";
 export { default as Chip } from "./Chip";
 export { default as CloudinaryImage } from "./CloudinaryImage";
+export { default as FocusImage } from "./FocusImage";
 export { default as ContentBlocks } from "./ContentBlocks";
 export { default as Drawer } from "./Drawer";
 export { default as EmptyState } from "./EmptyState";

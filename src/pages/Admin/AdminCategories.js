@@ -9,7 +9,7 @@ import { Icon } from "@iconify/react";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
-import { plateSrc } from "../../utils/product";
+import CloudinaryImage from "../../components/ui/CloudinaryImage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 
 // Ids that sit *below* a category in the tree (children, grandchildren…). A
@@ -366,8 +366,12 @@ const AdminCategories = () => {
                   <TableRow key={cat.id} hover>
                     <TableCell>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                        <Avatar src={plateSrc(cat.image, { w: 88 }) || undefined} alt="" variant="rounded" sx={{ width: 44, height: 44, bgcolor: "primary.light" }}>
-                          <Icon icon={cat.icon || "mdi:shape"} style={{ fontSize: 20 }} />
+                        <Avatar alt="" variant="rounded" sx={{ width: 44, height: 44, bgcolor: "primary.light" }}>
+                          {cat.image ? (
+                            <CloudinaryImage fill src={cat.image} alt="" widths={[88, 132]} sizes="44px" />
+                          ) : (
+                            <Icon icon={cat.icon || "mdi:shape"} style={{ fontSize: 20 }} />
+                          )}
                         </Avatar>
                         <Box sx={{ minWidth: 0 }}>
                           <Typography variant="body2" fontWeight={500}>{cat.name}</Typography>
@@ -493,8 +497,8 @@ const AdminCategories = () => {
             </TextField>
             <TextField label="Description" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} fullWidth size="small" multiline rows={2} />
             {[
-              { field: "image", label: "Card image URL", hint: "The tile in the Shop menu, the mobile menu and the shop-by-category rail" },
-              { field: "heroImage", label: "Hero image URL", hint: "The wide banner at the top of the category page" },
+              { field: "image", label: "Card image URL", hint: "The tile in the Shop menu, the mobile menu and the shop-by-category rail. Best: portrait 4:5 or 3:4 (e.g. 1080 × 1350). Any other shape is shown whole." },
+              { field: "heroImage", label: "Hero image URL", hint: "The wide banner at the top of the category page. Best: a landscape photo, 3:2 or wider (e.g. 2400 × 1200), subject in the middle, no text. It is cropped around its subject to the banner; a square or portrait picture is shown whole instead." },
             ].map((row) => (
               <Box key={row.field} sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
                 <TextField
@@ -508,6 +512,7 @@ const AdminCategories = () => {
                 />
                 <Box
                   sx={{
+                    position: "relative",
                     width: 72,
                     height: 72,
                     flexShrink: 0,
@@ -523,13 +528,10 @@ const AdminCategories = () => {
                   }}
                 >
                   {form[row.field] ? (
-                    <Box
-                      component="img"
-                      src={form[row.field]}
-                      alt=""
-                      sx={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      onError={(e) => { e.currentTarget.style.display = "none"; }}
-                    />
+                    // The WHOLE picture, the way the storefront frames anything
+                    // that is not the frame's shape, at the well's size rather
+                    // than the multi-megabyte master.
+                    <CloudinaryImage fill src={form[row.field].trim()} alt="" widths={[144, 216]} sizes="72px" />
                   ) : (
                     <Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />
                   )}

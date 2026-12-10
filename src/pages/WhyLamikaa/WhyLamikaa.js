@@ -9,6 +9,7 @@ import {
   Accordion,
   Button,
   ContentBlocks,
+  FocusImage,
   GlassCard,
   SectionHeading,
   Skeleton,
@@ -17,8 +18,6 @@ import useSeo from "../../hooks/useSeo";
 import useSiteContent from "../../hooks/useSiteContent";
 import brand from "../../config/brand";
 import { ROUTES } from "../../utils/constants";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
 import { breadcrumbJsonLd } from "../../utils/seo";
 import styles from "./WhyLamikaa.module.css";
 
@@ -148,13 +147,12 @@ const WhyLamikaa = () => {
       <header className={styles.head}>
         <div className={`sf-placeholder-media ${styles.band}`}>
           {copy.heroImage ? (
-            <img
+            <FocusImage
               className={styles.bandImage}
-              {...responsiveImage(copy.heroImage)}
+              src={copy.heroImage}
               alt=""
               loading="eager"
               decoding="async"
-              onError={onImageError}
             />
           ) : null}
         </div>

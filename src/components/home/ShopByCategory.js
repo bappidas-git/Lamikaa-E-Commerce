@@ -18,7 +18,7 @@ import styles from "./ShopByCategory.module.css";
 // shopper who arrives with a problem rather than with a product in mind.
 //
 // THE PLATE IS THE CATEGORY'S OWN IMAGE, the one set in Categories > Edit.
-// `CategoryCard` resolves it through `categoryThumbSrc()` and only falls back
+// `CategoryCard` resolves it through `categoryPictureUrl()` and only falls back
 // to the product this section hands it when the category has no picture — which
 // is why the `product` below is still computed and still matters.
 //

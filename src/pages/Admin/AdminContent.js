@@ -27,6 +27,7 @@ import Swal from "sweetalert2";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
+import CloudinaryImage from "../../components/ui/CloudinaryImage";
 import ListEditor from "./components/ListEditor";
 // The markdown-lite textarea + <ContentBlocks> preview, and the grammar/token
 // cheat-sheet beside it. Shared with Admin → Rituals, which writes the same kind
@@ -406,6 +407,7 @@ const ImageField = ({ label, value, onChange, helperText }) => (
     />
     <Box
       sx={{
+        position: "relative",
         width: 72,
         height: 72,
         flexShrink: 0,
@@ -421,15 +423,10 @@ const ImageField = ({ label, value, onChange, helperText }) => (
       }}
     >
       {value ? (
-        <Box
-          component="img"
-          src={value}
-          alt=""
-          sx={{ width: "100%", height: "100%", objectFit: "cover" }}
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
-        />
+        // The whole picture, at the well's size: the storefront crops a
+        // photograph around its subject to each frame it appears in, so the
+        // preview's job is to show what was uploaded, not one guess at a crop.
+        <CloudinaryImage fill src={String(value).trim()} alt="" widths={[144, 216]} sizes="72px" />
       ) : (
         <Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />
       )}

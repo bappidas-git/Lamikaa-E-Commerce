@@ -3,10 +3,9 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Icon } from "@iconify/react";
 import { RISE, reveal } from "../../theme/motion";
-import { onImageError, productPath } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
-import { stageSrc } from "../../utils/product";
-import { GlowWrap, SectionHeading, Skeleton } from "../ui";
+import { productPath } from "../../utils/helpers";
+import { primaryImageUrl } from "../../utils/product";
+import { CloudinaryImage, FocusImage, GlowWrap, SectionHeading, Skeleton } from "../ui";
 import styles from "./WhyBlackRice.module.css";
 
 // =============================================================================
@@ -38,11 +37,12 @@ import styles from "./WhyBlackRice.module.css";
 // link to its PDP carrying the product's name — the one place in this section
 // where a tab stop is warranted, because each destination is different.
 //
-// The photograph is a plain <img>, not `CloudinaryImage` — its own class
-// carries the layout — delivered through `responsiveImage()`, so a Cloudinary
-// upload arrives as a resized srcset rather than the multi-megabyte master. It carries
-// `.sf-placeholder-media` and `alt=""` — it is decorative, and describing a
-// macro shot the brand has not taken would be inventing one.
+// The photograph is `ui/FocusImage` — its class sizes the frame it fills — so a
+// Cloudinary upload arrives as a resized srcset rather than the multi-megabyte
+// master, cropped around its subject to the frame (or shown whole, when that
+// crop would gut it). It sits in a `.sf-placeholder-media` frame and carries
+// `alt=""` — it is decorative, and describing a macro shot the brand has not
+// taken would be inventing one.
 // =============================================================================
 
 /** The one word of the headline set in the signature gradient, found in the
@@ -81,8 +81,8 @@ export const spotlightCopy = (block) => {
   };
 };
 
-// 56px on the page, so 112 covers a 2x screen.
-const THUMB_WIDTH = 112;
+// 56px on the page: the 2x and 3x files for it.
+const THUMB_WIDTHS = [112, 168];
 
 // Where the image and the copy wait before they arrive — see AboutTeaser.js.
 const RESTING = { opacity: 0, y: RISE.reveal };
@@ -128,15 +128,13 @@ const WhyBlackRice = ({ content, products: productRows }) => {
             >
               <GlowWrap tone="gold" intensity={0.16} className={styles.glow}>
                 <div className={`sf-placeholder-media ${styles.media}`}>
-                  <img
+                  <FocusImage
                     className={styles.image}
-                    {...responsiveImage(copy.image, {
-                      sizes: "(min-width: 1025px) 530px, 100vw",
-                    })}
+                    src={copy.image}
+                    sizes="(min-width: 1025px) 530px, 100vw"
                     alt=""
                     loading="lazy"
                     decoding="async"
-                    onError={onImageError}
                   />
                 </div>
               </GlowWrap>
@@ -193,12 +191,12 @@ const WhyBlackRice = ({ content, products: productRows }) => {
                         className={`sf-plate ${styles.thumb}`}
                         aria-label={product.name}
                       >
-                        <img
-                          src={stageSrc(product, { w: THUMB_WIDTH })}
+                        <CloudinaryImage
+                          fill
+                          src={primaryImageUrl(product)}
                           alt=""
-                          loading="lazy"
-                          decoding="async"
-                          onError={onImageError}
+                          widths={THUMB_WIDTHS}
+                          sizes="56px"
                         />
                       </Link>
                     </li>

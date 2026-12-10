@@ -162,6 +162,12 @@
        past ~1240px the ratio out-runs 325px and the band stops growing. */
     min-height: clamp(176px, 22.5vw, 300px);
     max-height: 325px;
+    /* A picture too far from the letterbox's shape to be cropped into it (a
+       square slide, a portrait — see utils/imageFrame.js) is shown whole, and
+       here it sits at the RIGHT end: the panel rises into the lower-left
+       corner, so it lands on the picture's continued edge, not on the picture.
+       A photograph that fills the band is unaffected. */
+    --sf-picture-align: 1;
   }
 
   .panel {
@@ -181,6 +187,11 @@
 }
 
 @media (min-width: 769px) and (max-height: 520px) {
+  .band {
+    /* The panel is stacked below again, so a whole picture is centred again. */
+    --sf-picture-align: 0.5;
+  }
+
   .panel {
     max-width: none;
     margin-top: var(--sf-space-6);

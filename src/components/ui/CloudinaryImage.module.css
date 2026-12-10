@@ -11,6 +11,20 @@
   width: 100%;
 }
 
+/* `fill`: the picture goes INTO a frame whose own CSS owns the shape — a card's
+   plate, a menu thumbnail, a cart line. The wrapper lays itself over the frame's
+   padding box (`.sf-plate` is positioned for exactly this), so the shape, the
+   ground, the keyline and the radius all stay the frame's, and the picture
+   inherits the radius so its corners are clipped with the frame's. Two classes
+   deep so it beats `.wrap`'s `position: relative` whatever order the sheets
+   land in. */
+.wrap.fill {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border-radius: inherit;
+}
+
 .img {
   display: block;
   width: 100%;
@@ -19,10 +33,7 @@
      and `height: 100%` on an auto-height parent resolves to auto. */
 }
 
-/* Flat label art CONTAINS. This is the storefront default and the reason
-   `.sf-plate` exists: on a label the artwork IS the product, and a sliced line
-   of type is a defect.
-
+/* ---- Explicit fits ---------------------------------------------------------
    BOTH ARE TWO CLASSES DEEP, and that is not decoration. The primitive states
    `.sf-plate img { object-fit: contain }` — a descendant selector, 0-1-1 — and
    a single class on the image is 0-1-0, so a bare `.cover` LOSES to it on every
@@ -32,9 +43,63 @@
   object-fit: contain;
 }
 
-/* `cover` is for editorial and lifestyle imagery, where the frame is the
-   composition rather than the subject — the product stages, which are handed a
-   file Cloudinary has already filled to the same ratio. */
+/* `cover` is for full-bleed backdrops whose crop has been chosen at the server
+   (`ar` + `gravity`, a merchant's focal point) — never for a product. */
 .img.cover {
   object-fit: cover;
+}
+
+/* ---- Framed in the browser: `fit="smart"` (the default) and `fit="focus"` --
+   The wrapper carries the decision as `data-fit` ("cover" | "contain"), set by
+   the component once it knows the picture's shape and the frame's, and
+   `data-extend` while the extension bands are painted. See utils/imageFrame.js
+   for the rules (`frameLayout` for products, `focusLayout` for photographs)
+   and ui/CloudinaryImage.js for when they are applied.
+
+   `isolation` keeps the picture's z-index (above its bands) inside this box: a
+   badge or a wishlist button that follows a plate in the markup still paints
+   over it. */
+.framed {
+  isolation: isolate;
+}
+
+.framed .img {
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+}
+
+/* Held invisible for the one layout pass between the bytes arriving and the
+   fit being decided, so a picture is never seen framed the wrong way first.
+   The frame's own ground (a plate, a skeleton shimmer) shows meanwhile, exactly
+   as it does while any picture loads. */
+.framed:not([data-fit]) .img {
+  opacity: 0;
+}
+
+.framed[data-fit="cover"] .img {
+  object-fit: cover;
+}
+
+/* The picture's own edges, continued into the room a contained picture leaves.
+   Geometry and blur are inline (they depend on both shapes); this only says
+   what a band is. */
+.band {
+  position: absolute;
+  z-index: 0;
+  display: none;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.framed[data-extend] .band {
+  display: block;
+}
+
+/* Windows High Contrast / forced colours drops background images anyway; say so
+   explicitly so a band can never become an opaque system-colour block. */
+@media (forced-colors: active) {
+  .band {
+    display: none !important;
+  }
 }
