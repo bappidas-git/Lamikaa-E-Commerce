@@ -12,6 +12,7 @@ import apiService from "../services/api";
 // sweetalert2 is 79 kB that nothing needs until a visitor acts (Prompt 38 —
 // see src/utils/alerts.js).
 import { fireAlert } from "../utils/alerts";
+import { productFlags } from "../utils/helpers";
 
 // SweetAlert2 takes a colour VALUE, not a token — it renders outside the React
 // tree, and a per-call confirmButtonColor is set as an inline variable on the
@@ -47,8 +48,9 @@ const localId = () => `local-${Date.now()}-${Math.random().toString(36).slice(2,
 const isLocalId = (id) => String(id).startsWith("local-");
 
 // Flat product snapshot stored per wishlist row. The same shape is rendered by
-// the Wishlist page and POSTed to the API (minus the local row id).
-const buildWishlistItem = (product) => ({
+// the Wishlist page and POSTed to the API (minus the local row id). Exported,
+// with normalizeWishlistItem below, for the unit test.
+export const buildWishlistItem = (product) => ({
   productId: product.id,
   // Carry the slug so the wishlist card can deep-link to the canonical slug URL
   // (falls back to productId via productPath when absent).
@@ -64,15 +66,17 @@ const buildWishlistItem = (product) => ({
   shortDescription: product.shortDescription,
   variants: product.variants,
   stock: product.stock,
-  trending: product.trending,
-  hot: product.hot,
+  // Every merchant flag the card prints — Featured, New, Trending, Hot. This
+  // used to copy only `trending` and `hot`, so a saved product lost its other
+  // two marks on the wishlist page.
+  ...productFlags(product),
   addedAt: new Date().toISOString(),
 });
 
 // Normalize an API row to the flat shape the UI renders. The Laravel branch
 // returns the product snapshot nested under `product`; JSON Server rows (and
 // local rows) are already flat.
-const normalizeWishlistItem = (item) => {
+export const normalizeWishlistItem = (item) => {
   if (item.product) {
     return {
       id: item.id,
@@ -89,8 +93,7 @@ const normalizeWishlistItem = (item) => {
       shortDescription: item.product.shortDescription,
       variants: item.product.variants,
       stock: item.product.stock,
-      trending: item.product.trending,
-      hot: item.product.hot,
+      ...productFlags(item.product),
       addedAt: item.createdAt || item.addedAt || new Date().toISOString(),
     };
   }

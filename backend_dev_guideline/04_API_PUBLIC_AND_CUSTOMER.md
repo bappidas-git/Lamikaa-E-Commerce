@@ -621,12 +621,15 @@ Also browser-first; the server copy exists for logged-in customers.
 { "id": 77, "userId": 12, "productId": 1, "slug": "black-rice-face-wash",
   "name": "Black Rice Face Wash", "image": "https://…/final.png", "brand": "LAMIKAA Naturals",
   "price": 390, "comparePrice": 0, "rating": 0, "totalReviews": 0,
-  "shortDescription": "…", "variants": [], "stock": 103, "trending": false, "hot": false,
+  "shortDescription": "…", "variants": [], "stock": 103,
+  "featured": true, "isNew": true, "trending": false, "hot": false,
   "addedAt": "2026-12-02T13:00:00.000000Z" }
 ```
 
 Build every field except `id`, `userId`, `productId`, `addedAt` from the **live product**, so a
-wishlist never shows a stale price. `productId` must be a number — the UI matches on it with
+wishlist never shows a stale price. `featured`, `isNew`, `trending` and `hot` are the product's
+four merchant flags (Admin → Products → Visibility & flags); the wishlist card prints a mark for
+each one that is `true`, so send all four. `productId` must be a number — the UI matches on it with
 `===`.
 
 ### `GET /wishlist`

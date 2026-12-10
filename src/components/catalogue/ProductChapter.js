@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCart } from "../../hooks/useCart";
-import { buildCartItem, productPath } from "../../utils/helpers";
+import { buildCartItem, productFlagMarks, productPath } from "../../utils/helpers";
 import { normalizeProduct, primaryImage, productAlt } from "../../utils/product";
 import { DURATION, reveal, tween } from "../../theme/motion";
 import { Button, Chip, CloudinaryImage, GlassCard, GlowWrap, Price } from "../ui";
@@ -40,7 +40,11 @@ import styles from "./ProductChapter.module.css";
 // seeded in db.json). The only strings this file types are the two CTA labels,
 // the "Key ingredients" eyebrow, and the two withheld-action labels the rest of
 // the storefront already uses ("Coming soon" for `priceTBA`, "Out of stock" for
-// `stock === 0`) — the same pair, spelled the same way, as ProductCard.
+// `stock === 0`) — the same pair, spelled the same way, as ProductCard. The
+// merchant's flags (Featured, New, Trending, Hot) come through the one reader
+// the card and the product page use, `productFlagMarks`, so a flag switched on
+// in the admin shows here too: the home page and the shop listing are where
+// most visitors meet a product.
 //
 // Props:
 //   product  object   the catalogue row (required)
@@ -164,6 +168,7 @@ const ProductChapter = ({
   const headingId = `${id || `chapter-${p.slug || p.id || index}`}-title`;
   const numeral = chapterNumeral(index);
   const eyebrow = stepEyebrow(p);
+  const flagMarks = productFlagMarks(p);
   const ingredients = (p.keyIngredients || []).slice(0, MAX_INGREDIENTS);
   const badges = Array.isArray(p.badges) ? p.badges : [];
 
@@ -256,6 +261,20 @@ const ProductChapter = ({
                   )}
                   {eyebrow}
                 </p>
+                {/* The merchant's flags, after the step — the order the product
+                    page's eyebrow and the card both use. One group, so when the
+                    row runs out of width the marks move down TOGETHER under the
+                    numeral rather than one at a time, and wrap among themselves
+                    on a phone. */}
+                {flagMarks.length > 0 && (
+                  <span className={styles.flags}>
+                    {flagMarks.map((flag) => (
+                      <span key={flag.key} className={`sf-flag ${flag.className}`}>
+                        {flag.label}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </div>
 
               {/* The shop's index rail jumps here and MOVES FOCUS here, so on
