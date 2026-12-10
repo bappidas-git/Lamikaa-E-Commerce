@@ -168,9 +168,10 @@
   min-width: 0;
 }
 
-/* The eyebrow — TWO FIXED ROWS: the ritual step (with any merchant flags), then
-   up to two concerns. Each row holds its line whether or not this product fills
-   it, and neither ever wraps.
+/* The eyebrow — TWO FIXED ROWS: the ritual step, then up to two concerns. Each
+   row holds its line whether or not this product fills it, and neither ever
+   wraps. Between them, when the product carries any, the merchant's flags
+   (`.flagRow` below) — the one row here that wraps.
 
    That is the whole point. When the step and the chips shared one wrapping row,
    the row was one line tall for a product whose labels happened to fit and two
@@ -200,6 +201,23 @@
   /* A card in a two-up phone grid is narrower than a long step label, and a
      word leaving the card is worse than a word ending in an ellipsis. */
   overflow: hidden;
+}
+
+/* The merchant's flags — Featured, New, Trending, Hot, as many as are switched
+   on. A ROW THAT WRAPS, never one that clips: a flag is the merchant's own
+   switch, and a mark cut off at the card's edge is a switch that silently did
+   nothing. All four marks set side by side are about 335px; the card's text
+   column is about 250px in the 4-up desktop grid and about 325px at its widest,
+   so a product carrying all four takes two lines at every width, while two
+   marks always share one. The wrapped line sits half a column gap under the
+   first, so the marks still read as one group rather than as another row. */
+.flagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-2);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* `.sf-eyebrow` is an inline-flex, and text-overflow cannot ellipsise a flex

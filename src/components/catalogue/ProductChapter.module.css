@@ -95,6 +95,17 @@
   margin: 0;
 }
 
+/* The merchant's flags (`.sf-flag` in the primitives), one wrapping group after
+   the step. The row gap is half the column gap, the same as the card's flag
+   row, so marks that wrap still read as one group. */
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sf-space-1) var(--sf-space-2);
+  min-width: 0;
+}
+
 .name {
   margin: 0;
   font-family: var(--sf-font-display);

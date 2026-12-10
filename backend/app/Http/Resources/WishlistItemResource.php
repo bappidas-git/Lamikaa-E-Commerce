@@ -32,6 +32,10 @@ class WishlistItemResource extends JsonResource
             'shortDescription' => $product?->short_description ?? '',
             'variants' => $product?->variants ?? [],
             'stock' => (int) ($product?->stock ?? 0),
+            // Every merchant flag the storefront card prints (Featured, New,
+            // Trending, Hot), not only the last two.
+            'featured' => (bool) ($product?->featured ?? false),
+            'isNew' => (bool) ($product?->is_new ?? false),
             'trending' => (bool) ($product?->trending ?? false),
             'hot' => (bool) ($product?->hot ?? false),
             'addedAt' => $this->created_at?->toISOString(),

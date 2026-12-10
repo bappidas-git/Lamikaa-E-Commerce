@@ -5,7 +5,10 @@
 // one is honest.
 //
 // `services/api` is mocked because importing the component would otherwise build
-// a real axios client; nothing in this file calls it.
+// a real axios client; nothing in this file calls it. The mock has to come
+// before the imports it stands in for. The flag tests check WHICH ROW a mark
+// sits in and the class it wears, which no role or text query reaches.
+/* eslint-disable import/first, testing-library/no-node-access, testing-library/no-container */
 jest.mock("../../services/api", () => ({ __esModule: true, default: {} }));
 
 import React from "react";
@@ -127,5 +130,57 @@ describe("badges are the owner's, never the component's", () => {
     expect(normalizeProduct({ id: 1, name: "X", badges: ["Only this"] }).badges).toEqual([
       "Only this",
     ]);
+  });
+});
+
+// The merchant's four switches in Admin → Products → Visibility & flags. The
+// card used to print only Trending and Hot, on the end of the step row — a row
+// that is one line and clips, so even those two could be cut off.
+describe("the merchant's flags", () => {
+  const flagsOn = (product) =>
+    Array.from(product.querySelectorAll(".sf-flag")).map((mark) => mark.textContent);
+
+  it("prints every flag the merchant switched on, in the admin's order", () => {
+    const { container } = renderCard({
+      ...catalogueProduct(),
+      hot: true,
+      trending: true,
+      isNew: true,
+      featured: true,
+    });
+    expect(flagsOn(container)).toEqual(["Featured", "New", "Trending", "Hot"]);
+  });
+
+  it("prints Featured and New, the two that used to go missing", () => {
+    const { container } = renderCard({ ...catalogueProduct(), featured: true, isNew: true });
+    expect(flagsOn(container)).toEqual(["Featured", "New"]);
+  });
+
+  // Four marks are wider than any card's text column, so they need a row that
+  // wraps. The step row is one line with `overflow: hidden`.
+  it("sets the flags in a row of their own, never in the step row that clips", () => {
+    const { container } = renderCard({
+      ...catalogueProduct(),
+      featured: true,
+      isNew: true,
+      trending: true,
+      hot: true,
+    });
+    expect(container.querySelector(".stepRow .sf-flag")).toBeNull();
+    expect(container.querySelectorAll(".flagRow .sf-flag")).toHaveLength(4);
+    // The step still reads as it did.
+    expect(container.querySelector(".stepRow").textContent).toBe("01 · Cleanse");
+  });
+
+  it("draws no flag row at all for a product with no flags", () => {
+    const { container } = renderCard({ ...catalogueProduct(), featured: false, isNew: false });
+    expect(container.querySelector(".flagRow")).toBeNull();
+    expect(container.querySelector(".sf-flag")).toBeNull();
+  });
+
+  // A wishlist row is a flat snapshot; its flags print like a catalogue row's.
+  it("prints a wishlist snapshot's flags too", () => {
+    const { container } = renderCard({ ...wishlistSnapshot(), featured: true, isNew: true });
+    expect(flagsOn(container)).toEqual(["Featured", "New"]);
   });
 });

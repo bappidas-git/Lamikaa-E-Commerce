@@ -52,7 +52,8 @@
  *                          --sm  --lg  --block
  *   A2 CHIPS       .sf-chip  .sf-chip--active  .sf-badge-discount
  *                  .sf-pill-save
- *                  .sf-flag  .sf-flag-trending  .sf-flag-hot
+ *                  .sf-flag  .sf-flag-featured  .sf-flag-new
+ *                  .sf-flag-trending  .sf-flag-hot
  *   A3 CARD        .sf-card  .sf-card--hover
  *   A4 SKELETON    .sf-skeleton  .sf-skeleton--text  .sf-skeleton--block
  *   A5 TOAST       .sf-toast  --success  --error  --info
@@ -706,9 +707,10 @@
   line-height: 1;
 }
 
-/* Merchant flag marks — TRENDING / HOT.
+/* Merchant flag marks — FEATURED / NEW / TRENDING / HOT.
    The second kind of mark a product can carry, beside the discount badge, and
-   set from the merchant's own switch in Admin → Products → Visibility & Flags.
+   set from the merchant's own switch in Admin → Products → Visibility & Flags
+   (one mark per switch — utils/helpers.js → PRODUCT_FLAG_MARKS).
 
    They deliberately do NOT go on the photograph. Its corners are already spoken
    for — discount top-left, heart top-right, out-of-stock across the foot — and
@@ -720,8 +722,12 @@
 
    Geometry follows the discount badge (line-height 1 at --sf-text-xs) so a row
    of marks stays optically level whatever mix of them a product carries. Colour comes
-   from the concern accents — neon pink for trending, violet for hot — and never
-   from --sf-color-danger: HOT is a merchandising note, not an error. */
+   from the concern accents — gold for featured (the admin's own "primary" for
+   it), cyan for new (its "info"), neon pink for trending, violet for hot — and
+   never from --sf-color-danger: HOT is a merchandising note, not an error.
+   Every mark is its accent on a 10% tint of itself: on the card's glass over the
+   cream page that is 5.1:1 for gold, 5.8:1 for cyan, 5.0:1 for pink and 6.8:1
+   for violet as 12px text. */
 .sf-flag {
   display: inline-flex;
   align-items: center;
@@ -736,6 +742,18 @@
   line-height: 1;
   white-space: nowrap;
   border-radius: var(--sf-radius-pill);
+}
+
+.sf-flag-featured {
+  background: color-mix(in srgb, var(--sf-concern-gold) 10%, transparent);
+  color: var(--sf-concern-gold);
+  border-color: color-mix(in srgb, var(--sf-concern-gold) 40%, transparent);
+}
+
+.sf-flag-new {
+  background: color-mix(in srgb, var(--sf-concern-cyan) 10%, transparent);
+  color: var(--sf-concern-cyan);
+  border-color: color-mix(in srgb, var(--sf-concern-cyan) 40%, transparent);
 }
 
 .sf-flag-trending {

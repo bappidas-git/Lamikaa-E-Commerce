@@ -1,5 +1,68 @@
 # Release notes
 
+## 1.5.3-lamikaa — 2026-12-10
+
+Admin → Products → Visibility & flags has four switches: Featured, New,
+Trending and Hot. All four were saved, and all four showed in the admin's
+Products table, but the store printed at most two of them, and only in some
+places. The one list every surface reads to decide which marks a product
+carries (`PRODUCT_FLAG_MARKS` in `utils/helpers.js`) held only Trending and
+Hot, so Featured and New were printed nowhere. And the home page's product
+chapters and the Shop and category listings, which is where most visitors
+meet a product, printed no flags at all. Every switch now prints its mark on
+the product page, in the chapters and on every product card. (The hero, the
+ritual steps, the Shop menu, the search overlay and the cart's suggestions
+print no flags, as before.)
+
+### Fixed
+
+- **Featured and New print on the store.** `PRODUCT_FLAG_MARKS` lists all four
+  flags in the admin's order (Featured, New, Trending, Hot), and the primitives
+  gain two marks: `.sf-flag-featured` in gold and `.sf-flag-new` in cyan, the
+  colours the admin's own Products table gives them. Like Trending's, each is
+  its accent on a 10% tint of itself, 5.1:1 and 5.8:1 as 12px text on the
+  card's glass. The product page, the product cards (search, the wishlist,
+  Offers, "You may also like", "Where you left off") and the chapters all read
+  the one list.
+- **The home page and the Shop and category listings print flags.**
+  `ProductChapter` printed none. Its marks now follow the step in the
+  chapter's eyebrow, the order the product page uses, and drop under the
+  numeral as one group when the line runs out of room.
+- **A saved product keeps its flags on the wishlist page.** A wishlist row
+  copied only Trending and Hot from the product. It copies all four now, in
+  the browser's snapshot and in the Laravel API's wishlist row
+  (`WishlistItemResource`). The page also lays the catalogue's current flags
+  over every row, so a row saved before this release, or before the merchant
+  changed a flag, shows the flags the product has today.
+
+### Changed
+
+- **The card gives the flags a row of their own.** The card used to set its
+  marks on the end of the step row, which is one line with `overflow: hidden`.
+  Four marks side by side are about 335px, and a card's text column is about
+  250px in the 4-up desktop grid and 325px at its widest, so that row could not
+  hold them. They now sit in their own row between the step and the concerns,
+  drawn only for a product that carries a flag. It wraps instead of clipping: a
+  product with all four flags takes two lines, and two flags always fit on one.
+- **Tests.** `helpers.test.js` (new) pins `productFlagMarks` to all four flags,
+  in the admin's order and only on a real `true`, and `productFlags` to the same
+  four keys. `ProductCard.test.js` and `ProductChapter.test.js` render a product
+  with every flag on and read the marks back; the card test also checks they
+  stay out of the clipped step row. `WishlistContext.test.js` (new) pins the
+  snapshot's four flags, and `Wishlist.test.js` (new) the page's overlay. On
+  the backend, `tests/Feature/WishlistFlagsTest.php` (new) reads the four flags
+  back from `GET` and `POST /wishlist`, and checks that a flag the merchant
+  turns off is off on the next read.
+- **API guide.** The wishlist row in doc 04 §7 lists `featured` and `isNew`
+  (`backend_dev_guideline/` and `guidelines_to_share/`).
+
+### Notes
+
+- **The Laravel change needs a backend deploy.** Until `WishlistItemResource`
+  is deployed, a signed-in customer's wishlist rows arrive without `featured`
+  and `isNew`. The wishlist page still shows every flag, because it reads them
+  from the catalogue, which has always carried all four.
+
 ## 1.5.2-lamikaa — 2026-12-10
 
 The same product picture looked right in the home page's hero and chapters and

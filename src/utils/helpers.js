@@ -222,24 +222,40 @@ export const productPath = (product) => {
 };
 
 // The merchandising flags a merchant sets by hand in
-// Admin → Products → Visibility & Flags. `featured` orders the hero rail rather
-// than printing a mark, so the two that need a mark of their own are `trending`
-// and `hot`.
-// (It used to own a home-page grid as well; Prompt 22 removed that band — the
-// home page now shows the whole range in the owner's own hero order, so a
-// "featured" subset had nothing left to say there.)
+// Admin → Products → Visibility & Flags, and the mark the storefront prints for
+// each. EVERY switch on that screen prints a mark: a flag the merchant can turn
+// on in the admin and then find nowhere on the store reads as a broken switch.
+// (This list used to hold only `trending` and `hot`, so "Featured" and "New"
+// were saved, shown in the admin's Products table, and printed nowhere.)
 //
-// ONE reader, so the card, the PDP and the listing facet can never disagree
+// The order is the admin's own — Featured, New, Trending, Hot — so a product's
+// marks read in the same sequence on the store as in the Products table.
+// `isNew` is the record's key for "New" (doc 04 §1.1).
+//
+// ONE reader, so the card, the chapter and the product page can never disagree
 // about what "Trending" means — and `=== true` on purpose: the same honest-data
 // rule the ribbon follows, so a stray truthy value can't invent a mark.
 // `className` names the global primitive in theme/storefront-primitives.css.
 export const PRODUCT_FLAG_MARKS = [
+  { key: "featured", label: "Featured", className: "sf-flag-featured" },
+  { key: "isNew", label: "New", className: "sf-flag-new" },
   { key: "trending", label: "Trending", className: "sf-flag-trending" },
   { key: "hot", label: "Hot", className: "sf-flag-hot" },
 ];
 
 export const productFlagMarks = (product) =>
   PRODUCT_FLAG_MARKS.filter((flag) => product?.[flag.key] === true);
+
+// The same switches as plain data — `{ featured, isNew, trending, hot }`, each
+// strictly `true` or `false` by the same `=== true` rule — for the places that
+// COPY a product's flags rather than print them: the wishlist's snapshot of a
+// saved product, and the wishlist page laying the catalogue's current flags
+// over a snapshot saved before a flag changed. Driven by the list above, so a
+// flag added there is carried everywhere without a second edit.
+export const productFlags = (product) =>
+  Object.fromEntries(
+    PRODUCT_FLAG_MARKS.map(({ key }) => [key, product?.[key] === true])
+  );
 
 export const formatNumber = (num) => {
   return new Intl.NumberFormat("en-US").format(num);

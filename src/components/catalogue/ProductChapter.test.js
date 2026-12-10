@@ -4,10 +4,19 @@
 // eight spreads.
 //
 // `services/api` is mocked because importing the component would otherwise build
-// a real axios client; nothing in this file calls it.
+// a real axios client; nothing in this file calls it. The chapter's add button
+// reaches the cart through `useCart`, which needs no provider once it is mocked.
+// The mocks have to come before the imports they stand in for. The flag tests
+// check WHERE the marks sit and the class each wears, which no role or text
+// query reaches.
+/* eslint-disable import/first, testing-library/no-node-access, testing-library/no-container */
 jest.mock("../../services/api", () => ({ __esModule: true, default: {} }));
+jest.mock("../../hooks/useCart", () => ({ useCart: () => ({ addToCart: () => {} }) }));
 
-import { chapterNumeral, stepEyebrow } from "./ProductChapter";
+import React from "react";
+import { render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import ProductChapter, { chapterNumeral, stepEyebrow } from "./ProductChapter";
 import { showcaseProducts } from "../home/ProductShowcase";
 
 describe("chapterNumeral", () => {
@@ -71,5 +80,83 @@ describe("showcaseProducts", () => {
 
   it("is empty rather than undefined when there is nothing to show", () => {
     expect(showcaseProducts(null, null)).toEqual([]);
+  });
+});
+
+// The chapters ARE the home page's product showcase and the shop listing, and
+// they used to print none of the merchant's flags at all.
+describe("the merchant's flags", () => {
+  // jsdom ships neither: matchMedia is read by framer-motion's reduced-motion
+  // hook, IntersectionObserver by the in-view reveal and the chapter's own
+  // visibility watch. The stub reports "visible" the moment it is asked.
+  beforeAll(() => {
+    window.matchMedia =
+      window.matchMedia ||
+      ((query) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }));
+    global.IntersectionObserver =
+      global.IntersectionObserver ||
+      class {
+        constructor(callback) {
+          this.callback = callback;
+        }
+        observe(target) {
+          this.callback([{ isIntersecting: true, intersectionRatio: 1, target }], this);
+        }
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      };
+  });
+
+  const FACE_WASH = {
+    id: 1,
+    slug: "black-rice-face-wash",
+    name: "Black Rice Face Wash",
+    ritualStep: { order: 1, label: "Cleanse" },
+    price: 390,
+  };
+
+  const renderChapter = (product) =>
+    render(
+      <MemoryRouter>
+        <ProductChapter product={product} index={0} total={8} variant="shop" />
+      </MemoryRouter>
+    );
+
+  const flagsOn = (container) =>
+    Array.from(container.querySelectorAll(".sf-flag")).map((mark) => mark.textContent);
+
+  it("prints every flag the merchant switched on, in the admin's order", () => {
+    const { container } = renderChapter({
+      ...FACE_WASH,
+      featured: true,
+      isNew: true,
+      trending: true,
+      hot: true,
+    });
+    expect(flagsOn(container)).toEqual(["Featured", "New", "Trending", "Hot"]);
+    // One group after the step, beside the chapter's eyebrow.
+    expect(container.querySelectorAll(".numeralRow .flags .sf-flag")).toHaveLength(4);
+  });
+
+  it("prints only the flags that are on", () => {
+    const { container } = renderChapter({ ...FACE_WASH, featured: true, isNew: true });
+    expect(flagsOn(container)).toEqual(["Featured", "New"]);
+  });
+
+  it("draws no flag group for a product with no flags", () => {
+    const { container } = renderChapter(FACE_WASH);
+    expect(container.querySelector(".flags")).toBeNull();
   });
 });

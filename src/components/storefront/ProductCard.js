@@ -51,9 +51,10 @@ import styles from "./ProductCard.module.css";
 //   • "Coming soon" is `priceTBA` (five of the eight launch products have no
 //     legible MRP); "Out of stock" is `stock === 0`. Those are the only two
 //     things this card knows how to withhold.
-//   • TRENDING / HOT appear only when the merchant has thrown that switch in
-//     Admin -> Products -> Visibility & Flags. A merchant's note, not scarcity
-//     theatre — and nothing in the seed carries one.
+//   • FEATURED / NEW / TRENDING / HOT appear only when the merchant has thrown
+//     that switch in Admin -> Products -> Visibility & Flags — every switch on
+//     that screen, each as its own mark (utils/helpers.js -> productFlagMarks).
+//     A merchant's note, not scarcity theatre.
 //
 // Props (stable contract — consumed by Home, Shop, Wishlist, Search, PDP rails):
 //   product           object  (required)
@@ -208,13 +209,21 @@ const ProductCard = ({
 
         {/* ---- body ------------------------------------------------------- */}
         <div className={styles.body}>
-          {/* TWO ROWS, ALWAYS — the step (with any merchant flags) and then the
-              concerns, each holding its line whether or not this product fills
-              it. One wrapping row was the reason a rail of cards read as
-              ragged: a product whose step and chips happened to share a line
-              started its name a row above the product next to it, and the
-              promise, the badges and the price all inherited the offset.
-              Reserved space is the cost of a run of cards that line up. */}
+          {/* TWO ROWS, ALWAYS — the step and then the concerns, each holding its
+              line whether or not this product fills it. One wrapping row was the
+              reason a rail of cards read as ragged: a product whose step and
+              chips happened to share a line started its name a row above the
+              product next to it, and the promise, the badges and the price all
+              inherited the offset. Reserved space is the cost of a run of cards
+              that line up.
+
+              THE MERCHANT'S FLAGS GET A ROW OF THEIR OWN between the two, drawn
+              only when the product carries one. They used to ride on the end of
+              the step row, which is one line and clips — so the third and fourth
+              flag of a product marked Featured, New, Trending and Hot were cut
+              off the card. This row wraps instead: a flag the merchant switched
+              on is never hidden, and a run of cards that carry the same flags
+              (the usual case) still lines up. */}
           {(step || concerns.length > 0 || flagMarks.length > 0) && (
             <div className={styles.eyebrow}>
               <span className={styles.stepRow}>
@@ -227,12 +236,17 @@ const ProductCard = ({
                     {step.label}
                   </span>
                 )}
-                {flagMarks.map((flag) => (
-                  <span key={flag.key} className={`sf-flag ${flag.className}`}>
-                    {flag.label}
-                  </span>
-                ))}
               </span>
+
+              {flagMarks.length > 0 && (
+                <span className={styles.flagRow}>
+                  {flagMarks.map((flag) => (
+                    <span key={flag.key} className={`sf-flag ${flag.className}`}>
+                      {flag.label}
+                    </span>
+                  ))}
+                </span>
+              )}
 
               <span className={styles.concernRow}>
                 {concerns.map((concern) => (

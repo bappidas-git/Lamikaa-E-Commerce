@@ -10,6 +10,7 @@ import {
   getProductMinPrice,
   getDefaultCartVariant,
   buildCartItem,
+  productFlags,
 } from "../../utils/helpers";
 import { isPriceKnown } from "../../utils/product";
 import { DURATION, RISE, staggerDelay, t, tween } from "../../theme/motion";
@@ -39,7 +40,9 @@ import styles from "./Wishlist.module.css";
 //     rail is still seeded from the newest saved product (getRelated, falling
 //     back to getFeatured) and deduped against everything already saved.
 //   • Cards deep-link through the stored `slug` because ProductCard is used
-//     exactly as the catalogue uses it — `{...item, id: item.productId}`.
+//     exactly as the catalogue uses it — `{...item, id: item.productId}` —
+//     with one addition: the merchant's CURRENT flags from the catalogue are
+//     laid over the saved snapshot (see "The merchant's flags as they are NOW").
 //
 // THEMING
 //   Tokens only. Every colour resolves through `--sf-*`, declared once in
@@ -59,6 +62,23 @@ const SORT_OPTIONS = [
 
 // How many "You may also like" cards to show in the rail.
 const REC_LIMIT = 10;
+
+/**
+ * A saved row as its card renders it: the snapshot, under the product's id
+ * (a row keeps it as `productId`), with the catalogue's CURRENT flags laid over
+ * the ones it was saved with when the catalogue still lists the product. See
+ * "The merchant's flags as they are NOW" in the component. Exported for the
+ * unit test.
+ *
+ * @param {object} item                        a wishlist row (a snapshot)
+ * @param {Map<string, object>} [liveFlags]    product id -> productFlags(product)
+ * @returns {object}
+ */
+export const savedCardProduct = (item, liveFlags) => ({
+  ...item,
+  ...liveFlags?.get(String(item.productId)),
+  id: item.productId,
+});
 
 // How long a product is left fading before its cell is dropped. The timers below
 // and the exit animation are deliberately the same number. This is BEHAVIOUR
@@ -191,6 +211,37 @@ const Wishlist = () => {
     };
     // recSeedId + wishlistIdSet capture every change that affects the rail.
   }, [recSeedId, wishlistIdSet, wishlistItems]);
+
+  // ── The merchant's flags as they are NOW ──────────────────────────────────
+  // A wishlist row is a snapshot of the product taken when it was saved — a
+  // guest's lives in this browser, and in mock mode it is a row in db.json — so
+  // its Featured / New / Trending / Hot are whatever the merchant had switched
+  // on THEN, and a row saved before the snapshot carried Featured and New has
+  // neither. The card's marks should be the merchant's current switches, so the
+  // live catalogue's flags are laid over each row by product id. ONLY the flags:
+  // price, stock and the rest keep the snapshot's existing rules. Until the
+  // catalogue answers (or if it never does) a row shows the flags it was saved
+  // with; a product the catalogue no longer lists keeps them too.
+  const [liveFlags, setLiveFlags] = useState(() => new Map());
+  const hasItems = wishlistItems.length > 0;
+  useEffect(() => {
+    if (!hasItems) return undefined;
+    let cancelled = false;
+    apiService.products
+      .getAll()
+      .then((catalogue) => {
+        if (cancelled || !Array.isArray(catalogue)) return;
+        setLiveFlags(
+          new Map(catalogue.map((product) => [String(product.id), productFlags(product)]))
+        );
+      })
+      // The snapshot's own flags are the fallback; a failed read is not worth
+      // a message on a page that still works without it.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hasItems]);
 
   const getSortedItems = () => {
     const items = [...wishlistItems];
@@ -457,7 +508,7 @@ const Wishlist = () => {
                     }
                   >
                     <ProductCard
-                      product={{ ...item, id: item.productId }}
+                      product={savedCardProduct(item, liveFlags)}
                       onAddToCart={(cartItem) => addToCart(cartItem)}
                       onToggleWishlist={() => handleHeartRemove(item.productId)}
                       isWishlisted
