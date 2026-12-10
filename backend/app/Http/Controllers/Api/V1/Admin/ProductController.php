@@ -7,6 +7,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Services\ProductPayload;
 use App\Support\ApiResponse;
+use App\Support\Input;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,20 @@ class ProductController extends AdminController
 
     public function update(Request $request, int $id): JsonResponse
     {
+        // Admin_Users_API_Guideline.md §8.5 — a role with `hero` but not `products` (the
+        // Home & Hero screen sends the whole product back) saves the hero copy only.
+        if (! $request->user()->hasModule('products')) {
+            $product = Product::query()->findOrFail($id);
+            foreach (['heroHeadline' => 'hero_headline', 'heroSubtext' => 'hero_subtext'] as $key => $column) {
+                if ($request->has($key)) {
+                    $product->{$column} = Input::text($request->input($key));
+                }
+            }
+            $product->save();
+
+            return ApiResponse::ok(new ProductResource($product->fresh()));
+        }
+
         $this->validateBody($request, partial: true);
 
         $product = Product::query()->findOrFail($id);

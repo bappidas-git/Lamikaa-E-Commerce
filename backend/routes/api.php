@@ -87,79 +87,107 @@ Route::prefix('admin')->group(function () {
     Route::post('auth/login', [A\AuthController::class, 'login'])->middleware('throttle:auth');
 
     Route::middleware(['auth:admin', 'active'])->group(function () {
+        // Open to every active admin (Admin_Users_API_Guideline.md §8.2); writes carry `admin.can` (§8.3).
         Route::post('auth/logout', [A\AuthController::class, 'logout']);
-        Route::get('dashboard/stats', [A\DashboardController::class, 'stats']);
+        Route::get('auth/me', [A\AuthController::class, 'me']);
+        Route::put('auth/password', [A\AuthController::class, 'password'])->middleware('throttle:auth');
+        Route::get('dashboard/stats', [A\DashboardController::class, 'stats']);           // masked per role
 
         Route::get('products', [A\ProductController::class, 'index']);
-        Route::post('products', [A\ProductController::class, 'store']);
+        Route::post('products', [A\ProductController::class, 'store'])->middleware('admin.can:products');
         Route::get('products/{id}', [A\ProductController::class, 'show']);
-        Route::put('products/{id}', [A\ProductController::class, 'update']);
-        Route::delete('products/{id}', [A\ProductController::class, 'destroy']);
+        Route::put('products/{id}', [A\ProductController::class, 'update'])->middleware('admin.can:products,hero');
+        Route::delete('products/{id}', [A\ProductController::class, 'destroy'])->middleware('admin.can:products');
 
         // reorder routes are declared before `{id}` and `{id}` only matches digits.
-        Route::put('rituals/reorder', [A\RitualController::class, 'reorder']);
-        Route::put('announcements/reorder', [A\AnnouncementController::class, 'reorder']);
-        Route::put('faqs/reorder', [A\FaqController::class, 'reorder']);
+        Route::put('rituals/reorder', [A\RitualController::class, 'reorder'])->middleware('admin.can:rituals');
+        Route::put('announcements/reorder', [A\AnnouncementController::class, 'reorder'])->middleware('admin.can:announcements');
+        Route::put('faqs/reorder', [A\FaqController::class, 'reorder'])->middleware('admin.can:faqs');
 
-        // GET list, POST, PUT {id}, DELETE {id} — there is no single-record GET.
+        // GET list (open), POST, PUT {id}, DELETE {id} (module) — there is no single-record GET.
         foreach ([
-            'categories' => A\CategoryController::class,
-            'concerns' => A\ConcernController::class,
-            'rituals' => A\RitualController::class,
-            'announcements' => A\AnnouncementController::class,
-            'faqs' => A\FaqController::class,
-            'coupons' => A\CouponController::class,
-            'shipping-methods' => A\ShippingMethodController::class,
-        ] as $resource => $controller) {
+            'categories' => [A\CategoryController::class, 'categories'],
+            'concerns' => [A\ConcernController::class, 'concerns'],
+            'rituals' => [A\RitualController::class, 'rituals'],
+            'announcements' => [A\AnnouncementController::class, 'announcements'],
+            'faqs' => [A\FaqController::class, 'faqs'],
+            'coupons' => [A\CouponController::class, 'coupons'],
+            'shipping-methods' => [A\ShippingMethodController::class, 'shipping'],
+        ] as $resource => [$controller, $module]) {
             Route::get($resource, [$controller, 'index']);
-            Route::post($resource, [$controller, 'store']);
-            Route::put("{$resource}/{id}", [$controller, 'update']);
-            Route::delete("{$resource}/{id}", [$controller, 'destroy']);
+            Route::middleware("admin.can:{$module}")->group(function () use ($resource, $controller) {
+                Route::post($resource, [$controller, 'store']);
+                Route::put("{$resource}/{id}", [$controller, 'update']);
+                Route::delete("{$resource}/{id}", [$controller, 'destroy']);
+            });
         }
 
         Route::get('content', [A\ContentController::class, 'index']);
-        Route::patch('content/{key}', [A\ContentController::class, 'update']);            // MERGE
+        Route::patch('content/{key}', [A\ContentController::class, 'update'])->middleware('admin.can:content');      // MERGE
         Route::get('hero/config', [A\HeroController::class, 'show']);
-        Route::put('hero/config', [A\HeroController::class, 'update']);                   // REPLACE
-        Route::put('hero/order', [A\HeroController::class, 'order']);
+        Route::put('hero/config', [A\HeroController::class, 'update'])->middleware('admin.can:hero');                 // REPLACE
+        Route::put('hero/order', [A\HeroController::class, 'order'])->middleware('admin.can:hero');
         Route::get('deals/config', [A\DealsController::class, 'show']);
-        Route::put('deals/config', [A\DealsController::class, 'update']);                 // REPLACE
+        Route::put('deals/config', [A\DealsController::class, 'update'])->middleware('admin.can:special_offers');     // REPLACE
         Route::get('settings', [A\SettingsController::class, 'index']);
-        Route::patch('settings/{section}', [A\SettingsController::class, 'update']);      // MERGE
+        Route::patch('settings/{section}', [A\SettingsController::class, 'update']);      // MERGE — module checked per section
 
-        Route::get('orders', [A\OrderController::class, 'index']);                        // ?userId=
-        Route::get('orders/{id}', [A\OrderController::class, 'show']);
-        Route::patch('orders/{id}', [A\OrderController::class, 'update']);
-        Route::post('orders/{id}/cancel', [A\OrderController::class, 'cancel']);
-        Route::post('orders/{id}/refund/initiate', [A\OrderRefundController::class, 'initiate']);
-        Route::post('orders/{id}/refund/complete', [A\OrderRefundController::class, 'complete']);
-        Route::post('orders/{id}/refund/fail', [A\OrderRefundController::class, 'fail']);
+        Route::middleware('admin.can:orders,returns,customers')->group(function () {
+            Route::get('orders', [A\OrderController::class, 'index']);                    // ?userId=
+            Route::get('orders/{id}', [A\OrderController::class, 'show']);
+        });
+        Route::middleware('admin.can:orders')->group(function () {
+            Route::patch('orders/{id}', [A\OrderController::class, 'update']);
+            Route::post('orders/{id}/cancel', [A\OrderController::class, 'cancel']);
+            Route::post('orders/{id}/refund/initiate', [A\OrderRefundController::class, 'initiate']);
+            Route::post('orders/{id}/refund/complete', [A\OrderRefundController::class, 'complete']);
+            Route::post('orders/{id}/refund/fail', [A\OrderRefundController::class, 'fail']);
+        });
 
-        Route::get('returns', [A\ReturnController::class, 'index']);
-        Route::post('returns', [A\ReturnController::class, 'store']);
-        Route::get('returns/{id}', [A\ReturnController::class, 'show']);
-        Route::patch('returns/{id}', [A\ReturnController::class, 'update']);
+        Route::middleware('admin.can:returns')->group(function () {
+            Route::get('returns', [A\ReturnController::class, 'index']);
+            Route::post('returns', [A\ReturnController::class, 'store']);
+            Route::get('returns/{id}', [A\ReturnController::class, 'show']);
+            Route::patch('returns/{id}', [A\ReturnController::class, 'update']);
+        });
 
-        Route::get('payments', [A\PaymentController::class, 'index']);                    // ?orderId=
-        Route::get('payments/{id}', [A\PaymentController::class, 'show']);
-        Route::post('payments/{id}/refund', [A\PaymentController::class, 'refund']);
-        Route::get('refunds', [A\RefundController::class, 'index']);                      // ?orderId= ?status=
+        Route::get('payments', [A\PaymentController::class, 'index']);                    // ?orderId= — module checked in the controller
+        Route::get('payments/{id}', [A\PaymentController::class, 'show'])->middleware('admin.can:payments,orders');
+        Route::middleware('admin.can:payments')->group(function () {
+            Route::post('payments/{id}/refund', [A\PaymentController::class, 'refund']);
+            Route::get('refunds', [A\RefundController::class, 'index']);                  // ?orderId= ?status=
+        });
 
-        Route::get('reviews', [A\ReviewController::class, 'index']);
-        Route::post('reviews', [A\ReviewController::class, 'store']);
-        Route::patch('reviews/{id}', [A\ReviewController::class, 'update']);
-        Route::delete('reviews/{id}', [A\ReviewController::class, 'destroy']);
+        Route::middleware('admin.can:reviews')->group(function () {
+            Route::get('reviews', [A\ReviewController::class, 'index']);
+            Route::post('reviews', [A\ReviewController::class, 'store']);
+            Route::patch('reviews/{id}', [A\ReviewController::class, 'update']);
+            Route::delete('reviews/{id}', [A\ReviewController::class, 'destroy']);
+        });
 
-        Route::get('users', [A\UserController::class, 'index']);
-        Route::get('users/{id}', [A\UserController::class, 'show']);
-        Route::patch('users/{id}', [A\UserController::class, 'update']);
+        Route::middleware('admin.can:customers')->group(function () {
+            Route::get('users', [A\UserController::class, 'index']);
+            Route::get('users/{id}', [A\UserController::class, 'show']);
+            Route::patch('users/{id}', [A\UserController::class, 'update']);
+        });
 
-        Route::get('leads', [A\LeadController::class, 'index']);
-        Route::get('leads/{id}', [A\LeadController::class, 'show']);
-        Route::patch('leads/{id}', [A\LeadController::class, 'update']);
-        Route::delete('leads/{id}', [A\LeadController::class, 'destroy']);
+        Route::middleware('admin.can:leads')->group(function () {
+            Route::get('leads', [A\LeadController::class, 'index']);
+            Route::get('leads/{id}', [A\LeadController::class, 'show']);
+            Route::patch('leads/{id}', [A\LeadController::class, 'update']);
+            Route::delete('leads/{id}', [A\LeadController::class, 'destroy']);
+        });
 
-        Route::post('shipping/shiprocket/order', [A\ShiprocketController::class, 'createOrder']);
-        Route::get('shipping/shiprocket/track/{tracking}', [A\ShiprocketController::class, 'track']);
+        Route::middleware('admin.can:shipping,orders')->group(function () {
+            Route::post('shipping/shiprocket/order', [A\ShiprocketController::class, 'createOrder']);
+            Route::get('shipping/shiprocket/track/{tracking}', [A\ShiprocketController::class, 'track']);
+        });
+
+        // Super Admin only — checked in the controller (§7.1).
+        Route::get('admin-users', [A\AdminUserController::class, 'index']);
+        Route::post('admin-users', [A\AdminUserController::class, 'store']);
+        Route::patch('admin-users/{id}', [A\AdminUserController::class, 'update']);
+        Route::put('admin-users/{id}/password', [A\AdminUserController::class, 'password']);
+        Route::delete('admin-users/{id}', [A\AdminUserController::class, 'destroy']);
     });
 });

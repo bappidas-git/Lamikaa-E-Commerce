@@ -15,9 +15,12 @@ class AdminResource extends JsonResource
             'email' => $this->email,
             'firstName' => $this->first_name ?? '',
             'lastName' => $this->last_name ?? '',
+            'phone' => $this->phone ?? '',
             'role' => $this->role ?? 'super_admin',
             'isActive' => (bool) $this->is_active,
+            'lastLoginAt' => $this->last_login_at?->toISOString(),
             'createdAt' => $this->created_at?->toISOString(),
+            'updatedAt' => $this->updated_at?->toISOString(),
         ];
     }
 }

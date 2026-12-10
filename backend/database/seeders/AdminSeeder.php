@@ -19,8 +19,10 @@ class AdminSeeder extends TableSeeder
                 'password' => Hash::make((string) ($row['password'] ?? '')),
                 'first_name' => Input::text($row['firstName'] ?? ''),
                 'last_name' => Input::text($row['lastName'] ?? ''),
-                'role' => 'super_admin',
+                'phone' => Input::text($row['phone'] ?? ''),
+                'role' => array_key_exists($row['role'] ?? '', config('admin_roles.roles')) ? $row['role'] : 'super_admin',
                 'is_active' => Input::bool($row['isActive'] ?? true, true),
+                'last_login_at' => Input::date($row['lastLoginAt'] ?? null),
             ]);
         }
     }

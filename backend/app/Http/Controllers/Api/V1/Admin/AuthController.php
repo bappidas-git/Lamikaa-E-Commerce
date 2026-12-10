@@ -10,6 +10,7 @@ use App\Support\Input;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends AdminController
 {
@@ -42,6 +43,39 @@ class AuthController extends AdminController
     public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()?->delete();
+
+        return ApiResponse::ok(true);
+    }
+
+    /** GET /admin/auth/me — the signed-in admin, fresh from the database. */
+    public function me(Request $request): JsonResponse
+    {
+        return ApiResponse::ok(new AdminResource($request->user()->fresh()));
+    }
+
+    /** PUT /admin/auth/password — change your own password; other sessions are signed out. */
+    public function password(Request $request): JsonResponse
+    {
+        $request->validate(
+            ['current_password' => ['required', 'string']] + AdminPasswordRule::rules(),
+            ['current_password.required' => 'Enter your current password.'] + AdminPasswordRule::messages()
+        );
+
+        /** @var Admin $admin */
+        $admin = $request->user();
+        if (! Hash::check((string) $request->input('current_password'), $admin->password)) {
+            throw ValidationException::withMessages(['current_password' => ['Your current password is not correct.']]);
+        }
+        if (Hash::check((string) $request->input('password'), $admin->password)) {
+            throw ValidationException::withMessages(['password' => ['Choose a password different from the current one.']]);
+        }
+
+        $admin->password = (string) $request->input('password');
+        $admin->save();
+
+        // Keep the current token; revoke the others.
+        $current = $admin->currentAccessToken();
+        $admin->tokens()->when($current?->id, fn ($q, $id) => $q->where('id', '!=', $id))->delete();
 
         return ApiResponse::ok(true);
     }
