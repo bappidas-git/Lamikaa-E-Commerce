@@ -17,15 +17,19 @@
 // THE RULE NOW, in one sentence: the picture is delivered at ITS OWN shape, and
 // the browser — which is the only thing that knows both shapes — decides.
 //
-//   * When filling the frame costs at most FRAME_TOLERANCE of the picture, it
-//     fills (`object-fit: cover`). 3:4 into 4:5 trims 6.25% — invisible, and
-//     the frame is edge to edge.
+//   * When filling the frame costs only margin, it fills (`object-fit:
+//     cover`): at most FRAME_TOLERANCE off the picture's top and foot, where
+//     a pack's cap, pump and dropper stand, and at most SIDE_TOLERANCE off its
+//     sides, which hold the scene around the pack. 3:4 into 4:5 trims 6.25%
+//     off the top and foot, a square into 4:5 a tenth off each side, and the
+//     frame is edge to edge. A square standing on a plain ground is the one
+//     exception (`groundMatters`): it is shown whole, which costs it nothing.
 //   * Otherwise the WHOLE picture is shown (`object-fit: contain`) and the spare
 //     room is filled by the picture's own edges, stretched outward and softened
 //     (`extensionBands`). A pack shot on white extends into white, a card with
 //     a cream margin into cream: the frame reads as one picture, with no seam,
-//     no sampled band and nothing cut. Nothing is ever cropped past the
-//     tolerance, whatever an admin uploads.
+//     no sampled band and nothing cut. Nothing is ever cropped past those
+//     two tolerances, whatever an admin uploads.
 //
 // Everything here is pure arithmetic — no DOM, no React — so the rule is pinned
 // by unit tests (imageFrame.test.js) and `ui/CloudinaryImage` only has to
@@ -33,11 +37,12 @@
 // =============================================================================
 
 /**
- * How much of a picture a frame may give up to be filled edge to edge. 10% is
- * 5% off each side: the margin any photographer or designer leaves around a
- * subject, so a fill this small never reaches the pack or the type. It admits
- * 3:4 and 5:6 artwork into a 4:5 plate, and sends 1:1 (20%) and 2:3 (16.7%) to
- * the whole-picture treatment.
+ * How much of a picture a frame may cut off its TOP AND FOOT to be filled edge
+ * to edge — the trim a picture TALLER than its frame takes. 10% is 5% off each
+ * end: the margin any photographer or designer leaves around a subject, so a
+ * fill this small never reaches the pack or the type. It admits 3:4 artwork
+ * into a 4:5 plate (6.25%), and sends 2:3 (16.7%) into 4:5, and 4:5 (20%) and
+ * 3:4 (25%) into a square, to the whole-picture treatment.
  *
  * THE SAME FOR A THUMBNAIL, deliberately. The catalogue's covers are designed
  * 3:4 posters — wordmark top left, a line of type, the pack standing to the
@@ -50,12 +55,49 @@
 export const FRAME_TOLERANCE = 0.1;
 
 /**
+ * How much a frame may cut off a picture's SIDES — the trim a picture WIDER
+ * than its frame takes: a tenth off each side (20% in all), and a little slack
+ * for the frame's own pixels.
+ *
+ * THE SIDES ARE NOT THE ENDS. A pack stands upright, so its cap, its pump and
+ * its wordmark run to near the top of a picture and its base to near the foot,
+ * while to its left and right there is only the scene it was shot in, or the
+ * designer's margin. A tenth off each side takes table, leaves and margin
+ * rather than the pack.
+ *
+ * It is what lets a SQUARE fill the 4:5 product frame, and square is the shape
+ * a product photograph most often comes in: every gallery picture on the live
+ * catalogue is one, and so is every cover in db.json. Held to the ends' 10%, a
+ * square was shown whole in the 4:5 plate with its own top and foot stretched
+ * into the room above and below it, and on a full-bleed scene (a pack on a
+ * stone, among leaves and rice) a stretched edge reads as a brown smear rather
+ * than as more of the photograph: the product page, the cards and the hero's
+ * card all wore one. Filled, the frame is the photograph.
+ *
+ * BUT ONLY A PHOTOGRAPH THAT RUNS TO ITS EDGES. A pack shot on a plain ground
+ * continues into that ground invisibly, so showing it whole costs nothing, and
+ * a pack that spans the picture — a bar of soap lying on its side, on white —
+ * would lose both its ends to the fill. Shapes cannot tell the two apart, so a
+ * fill that rests on this allowance alone asks what the edges hold
+ * (`groundMatters`, utils/pictureGround.js) and a plain ground keeps the
+ * picture whole.
+ *
+ * THE SLACK is for the measurement. A frame is measured in whole pixels inside
+ * its 1px keyline, so a 4:5 plate measures a hair under 4:5 — a product card
+ * in the special offers grid on a phone is 137x172, 0.797 — and a square in it
+ * costs a fraction over 20% (20.35% there). Exactly 0.2 would band them all.
+ */
+export const SIDE_TOLERANCE = 0.22;
+
+/**
  * The shape every LARGE product picture is framed in — the card plate, the
  * product page's stage, the chapters, the Deal of the Day, the featured card in
  * the Shop menu and the hero's card on a wide screen. The catalogue's covers
  * are 3:4 portraits and 4:5 holds them with 3% trimmed top and bottom, which is
- * why the hero always looked right. One shape means one look: the same picture
- * is framed the same way on every surface it appears on.
+ * why the hero always looked right; a square photograph fills it with a tenth
+ * trimmed off each side, and a square on a plain ground sits whole on that
+ * ground. One shape means one look: the same picture is framed the same way on
+ * every surface it appears on.
  *
  * The CSS twin is `--sf-product-ratio` in theme/storefront-tokens.css.
  */
@@ -79,14 +121,50 @@ export const coverLoss = (pictureRatio, frameRatio) => {
 };
 
 /**
- * "cover" when filling the frame costs no more than `tolerance` of the picture,
- * "contain" when it would. A picture of unknown shape is contained: showing the
- * whole of something is never the wrong answer, cutting it can be.
+ * "cover" when filling the frame costs no more than the picture may lose on
+ * the axis it is trimmed along — `tolerance` off the top and foot of a picture
+ * taller than its frame, `sideTolerance` off the sides of one wider than it —
+ * and "contain" when it would. A picture of unknown shape is contained: showing
+ * the whole of something is never the wrong answer, cutting it can be.
  */
-export const chooseFit = (pictureRatio, frameRatio, tolerance = FRAME_TOLERANCE) => {
+export const chooseFit = (
+  pictureRatio,
+  frameRatio,
+  tolerance = FRAME_TOLERANCE,
+  sideTolerance = SIDE_TOLERANCE
+) => {
   if (!(pictureRatio > 0) || !(frameRatio > 0)) return "contain";
+  const allowed = pictureRatio > frameRatio ? sideTolerance : tolerance;
   // A hair of slack so a ratio that is the tolerance exactly (in float) fills.
-  return coverLoss(pictureRatio, frameRatio) <= tolerance + 1e-9 ? "cover" : "contain";
+  return coverLoss(pictureRatio, frameRatio) <= allowed + 1e-9 ? "cover" : "contain";
+};
+
+/**
+ * Whether a picture's fit hangs on what its edges hold: true for a picture
+ * wider than its frame by more than `tolerance` and no more than
+ * `sideTolerance` — a square in the 4:5 product frame — which fills by the side
+ * allowance alone. Filled, it loses a tenth off each side; whole, it is shown
+ * with its top and foot continued. A photograph that runs to its edges should
+ * fill and a pack on a plain ground should not (see SIDE_TOLERANCE), and only
+ * the picture can say which it is (utils/pictureGround.js). Every other pair of
+ * shapes is settled by `chooseFit` alone, exactly as before.
+ *
+ * @param {object} input  the measurements `frameLayout` takes
+ * @returns {boolean}
+ */
+export const groundMatters = ({
+  naturalWidth,
+  naturalHeight,
+  frameWidth,
+  frameHeight,
+  tolerance = FRAME_TOLERANCE,
+  sideTolerance = SIDE_TOLERANCE,
+}) => {
+  const pictureRatio = ratioOf(naturalWidth, naturalHeight);
+  const frameRatio = ratioOf(frameWidth, frameHeight);
+  if (!pictureRatio || !frameRatio || pictureRatio <= frameRatio) return false;
+  const loss = coverLoss(pictureRatio, frameRatio);
+  return loss > tolerance + 1e-9 && loss <= sideTolerance + 1e-9;
 };
 
 /** How much of the picture's border, in rendered px, each band continues. */
@@ -240,7 +318,12 @@ export const objectPosition = (pictureRatio, frameRatio, align = 0.5) => {
  * @param {number} input.naturalHeight  the picture's intrinsic height
  * @param {number} input.frameWidth     the frame's inner width, px
  * @param {number} input.frameHeight    the frame's inner height, px
- * @param {number} [input.tolerance]    see FRAME_TOLERANCE
+ * @param {number} [input.tolerance]    off the top and foot; see FRAME_TOLERANCE
+ * @param {number} [input.sideTolerance] off the sides; see SIDE_TOLERANCE
+ * @param {string} [input.ground]       what the picture's edges hold, where its
+ *                                      fit hangs on it (`groundMatters`): "plain"
+ *                                      keeps it whole; "busy", "unknown" or none
+ *                                      lets it fill
  * @param {number} [input.align]        where a whole picture sits (see extensionBands)
  * @param {boolean} [input.extend]      draw the extension bands (default true)
  * @returns {{fit: "cover"|"contain", bands: object|null, position: string}}
@@ -251,6 +334,8 @@ export const frameLayout = ({
   frameWidth,
   frameHeight,
   tolerance = FRAME_TOLERANCE,
+  sideTolerance = SIDE_TOLERANCE,
+  ground,
   align = 0.5,
   extend = true,
 }) => {
@@ -259,8 +344,11 @@ export const frameLayout = ({
   // A frame with no height yet (a collapsed box, a hidden tab) cannot be judged:
   // show the picture whole and wait for a real measurement.
   if (!pictureRatio || !frameRatio) return { fit: "contain", bands: null, position: "" };
-  const fit = chooseFit(pictureRatio, frameRatio, tolerance);
-  if (fit === "cover") return { fit, bands: null, position: "" };
+  const fit = chooseFit(pictureRatio, frameRatio, tolerance, sideTolerance);
+  const plain =
+    ground === "plain" &&
+    groundMatters({ naturalWidth, naturalHeight, frameWidth, frameHeight, tolerance, sideTolerance });
+  if (fit === "cover" && !plain) return { fit, bands: null, position: "" };
   return wholePicture({ frameWidth, frameHeight, pictureRatio, frameRatio, align, extend });
 };
 
@@ -457,11 +545,13 @@ export const snapRatio = (frameRatio) => {
 
 const imageFrame = {
   FRAME_TOLERANCE,
+  SIDE_TOLERANCE,
   PRODUCT_FRAME,
   EDGE,
   ratioOf,
   coverLoss,
   chooseFit,
+  groundMatters,
   extensionBands,
   objectPosition,
   frameLayout,

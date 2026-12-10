@@ -497,7 +497,7 @@ const AdminCategories = () => {
             </TextField>
             <TextField label="Description" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} fullWidth size="small" multiline rows={2} />
             {[
-              { field: "image", label: "Card image URL", hint: "The tile in the Shop menu, the mobile menu and the shop-by-category rail. Best: portrait 4:5 or 3:4 (e.g. 1080 × 1350), which fills the shop-by-category cards. In the menus' small square thumbnails, and for any other shape, the whole picture is shown." },
+              { field: "image", label: "Card image URL", hint: "The tile in the Shop menu, the mobile menu and the shop-by-category rail. Best: portrait 4:5 or 3:4 (e.g. 1080 × 1350), or a square photograph: each fills the shop-by-category cards (a square on a plain white or cream ground is shown whole there, on that ground). In the menus' small square thumbnails a portrait is shown whole, and so is a much wider or taller picture anywhere." },
               { field: "heroImage", label: "Hero image URL", hint: "The wide banner at the top of the category page. Best: a landscape photo, 3:2 or wider (e.g. 2400 × 1200), subject in the middle, no text. It is cropped around its subject to the banner, which is 2:1 on a phone and far wider on a desktop; there, a square or portrait picture is shown whole instead." },
             ].map((row) => (
               <Box key={row.field} sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>

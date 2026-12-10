@@ -26,10 +26,12 @@ import styles from "./ProductCard.module.css";
 //   (`--sf-product-ratio`, 4:5) — the shape the hero's card, the chapters and
 //   the product page frame the same cover in, so a product looks the same on
 //   every surface it appears on. The cover fills it (a 3:4 poster loses 3% top
-//   and foot); a picture of another shape is shown whole with its own edges
-//   continued, never sliced (ui/CloudinaryImage, utils/imageFrame.js). Then a
-//   quiet stack: the ritual step and up to two concerns, the name in Fraunces,
-//   the product's own promise, the owner-mandated badges, the price.
+//   and foot, a square photograph a tenth off each side); a square on a plain
+//   ground, or a picture of another shape, is shown whole with its own edges
+//   continued, never sliced (ui/CloudinaryImage, utils/imageFrame.js, and
+//   utils/pictureGround.js). Then a quiet stack: the ritual step and up to two
+//   concerns, the name in Fraunces, the product's own promise, the
+//   owner-mandated badges, the price.
 //
 // THE DOM IS media -> body -> action, ALWAYS
 //   The action is LAST so it is the last tab stop and keyboard order reads
@@ -173,10 +175,11 @@ const ProductCard = ({
           <Link to={to} className={`sf-plate ${styles.plate}`}>
             {/* The cover as uploaded; the plate is the product frame (4:5)
                 and `CloudinaryImage` fits the picture to it by the one rule
-                every product picture follows — filled when that costs a
-                sliver, shown whole with its own edges continued when it
-                would cost more. A product with no picture shows the inline
-                placeholder. */}
+                every product picture follows — filled when that trims only
+                margin (a 3:4 cover, a square photograph), shown whole with its
+                own edges continued when it would cost more or the picture
+                stands on a plain ground. A product with no picture shows the
+                inline placeholder. */}
             <CloudinaryImage
               fill
               src={primaryImageUrl(p)}

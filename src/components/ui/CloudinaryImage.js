@@ -1,7 +1,14 @@
 import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { cld, isCloudinary, srcSet, SRCSET_WIDTHS } from "../../utils/cloudinary";
 import { PLACEHOLDER_IMG, onImageError } from "../../utils/helpers";
-import { FRAME_TOLERANCE, focusLayout, frameLayout } from "../../utils/imageFrame";
+import {
+  FRAME_TOLERANCE,
+  SIDE_TOLERANCE,
+  focusLayout,
+  frameLayout,
+  groundMatters,
+} from "../../utils/imageFrame";
+import { GROUND_WAIT, askGround, groundProbe, knownGround } from "../../utils/pictureGround";
 import observeFrame from "../../utils/observeFrame";
 import useFocusImage from "../../hooks/useFocusImage";
 import styles from "./CloudinaryImage.module.css";
@@ -27,7 +34,10 @@ import styles from "./CloudinaryImage.module.css";
 // Smart framing delivers the picture at ITS OWN shape and lets the browser,
 // which knows both shapes, apply one rule (utils/imageFrame.js):
 //
-//   * filling the frame costs at most `tolerance` of the picture → it fills;
+//   * filling the frame costs only margin → it fills: at most `tolerance` off
+//     the top and foot of a picture taller than the frame (where a pump or a
+//     cap stands), `sideTolerance` off the sides of one wider than it (where
+//     there is only the scene around the pack);
 //   * otherwise the whole picture is shown, and the room around it is painted
 //     with the picture's own edges, continued and softened — no sampled band,
 //     no seam, nothing cut, whatever was uploaded.
@@ -36,6 +46,14 @@ import styles from "./CloudinaryImage.module.css";
 // that decision being made (one layout pass, in the load handler, before the
 // browser paints), so nobody ever sees it framed the wrong way first. The
 // decision is re-made whenever the frame changes size.
+//
+// ONE FIT ALSO ASKS WHAT THE PICTURE HOLDS: a square in a 4:5 frame fills when
+// it is a photograph that runs to its edges, and is shown whole when it stands
+// on a plain ground, where continuing its edges costs nothing and filling could
+// cut its pack. Shapes cannot say which, so the frame asks Cloudinary for a
+// trimmed probe of the picture (utils/pictureGround.js) and holds the picture
+// for the answer — one small request, made only for that fit, once a visit. An
+// answer that is slow (GROUND_WAIT) or never comes lets the picture fill.
 //
 // THE FRAME HAS TO HAVE A SHAPE. `aspectRatio` reserves the box before the bytes
 // arrive; `plate` makes the wrapper an `.sf-plate` (1:1 unless `aspectRatio`
@@ -141,6 +159,7 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     aspectRatio,
     fit = "smart",
     tolerance = FRAME_TOLERANCE,
+    sideTolerance = SIDE_TOLERANCE,
     whole = true,
     fill = false,
     plate = false,
@@ -195,6 +214,10 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
   // delivered shape against — a ref, so `reframe` stays one stable function.
   const cropRef = useRef(photo.crop);
   cropRef.current = photo.crop;
+  // The ground probe for the picture as delivered (utils/pictureGround.js): ""
+  // when there is none to ask for — a plain link, a source crop, a photograph.
+  const probeRef = useRef("");
+  probeRef.current = smart ? groundProbe(src, crop) : "";
 
   const wrapRef = useRef(null);
   const imgRef = useRef(null);
@@ -215,6 +238,15 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
   const shownRef = useRef(null);
   // Where that picture was placed (`--sf-picture-align` when it was framed).
   const alignRef = useRef(0.5);
+  // The picture (by URL) the frame's current fit was decided for; the probe
+  // this frame has asked about, the one whose answer it stopped waiting for,
+  // and the timer for that wait.
+  const framedRef = useRef("");
+  const askedRef = useRef("");
+  const waitedRef = useRef("");
+  const waitTimerRef = useRef(null);
+  // `reframe` as of the last render, for the answers that arrive after it.
+  const reframeRef = useRef(null);
 
   // Measure the two shapes and apply the answer — imperatively, so it lands in
   // the same frame the picture first paints in rather than one render later.
@@ -225,7 +257,12 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
     if (!wrap || !img) return;
     let shown = null;
     if (img.complete && img.naturalWidth && img.naturalHeight) {
-      shown = { width: img.naturalWidth, height: img.naturalHeight, url: img.currentSrc || img.src };
+      shown = {
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        url: img.currentSrc || img.src,
+        probe: probeRef.current,
+      };
       shownRef.current = shown;
     } else if (!img.complete && wrap.hasAttribute("data-fit")) {
       // A new file is on its way (a new crop for a resized frame) and the
@@ -243,16 +280,51 @@ const CloudinaryImage = forwardRef(function CloudinaryImage(
       align: readAlign(wrap),
     };
     alignRef.current = measured.align;
+    let ground;
+    if (!focus && groundMatters({ ...measured, tolerance, sideTolerance })) {
+      ground = knownGround(shown.probe);
+      if (!ground && shown.probe && waitedRef.current !== shown.probe) {
+        // Ask once, and give the answer GROUND_WAIT ms before filling anyway.
+        if (askedRef.current !== shown.probe) {
+          const probe = shown.probe;
+          askedRef.current = probe;
+          clearTimeout(waitTimerRef.current);
+          waitTimerRef.current = setTimeout(() => {
+            waitedRef.current = probe;
+            reframeRef.current?.();
+          }, GROUND_WAIT);
+          askGround(probe).then(() => {
+            if (askedRef.current === probe) clearTimeout(waitTimerRef.current);
+            reframeRef.current?.();
+          });
+        }
+        // A picture not framed yet stays held, invisible, until then; one
+        // already on screen keeps the fit it has.
+        if (framedRef.current !== shown.url) {
+          wrap.removeAttribute("data-fit");
+          wrap.removeAttribute("data-extend");
+          img.style.objectPosition = "";
+          paintBand(bandARef.current, null);
+          paintBand(bandBRef.current, null);
+        }
+        return;
+      }
+    }
     const { fit: chosen, bands, position } = focus
       ? focusLayout({ ...measured, crop: cropRef.current || "", whole })
-      : frameLayout({ ...measured, tolerance });
+      : frameLayout({ ...measured, tolerance, sideTolerance, ground });
     wrap.setAttribute("data-fit", chosen);
     img.style.objectPosition = position || "";
     paintBand(bandARef.current, bands?.a, bands?.blur, shown.url);
     paintBand(bandBRef.current, bands?.b, bands?.blur, shown.url);
     if (bands) wrap.setAttribute("data-extend", bands.axis);
     else wrap.removeAttribute("data-extend");
-  }, [framed, focus, tolerance, whole]);
+    framedRef.current = shown.url;
+  }, [framed, focus, tolerance, sideTolerance, whole]);
+  reframeRef.current = reframe;
+
+  // A wait still running when the picture leaves the page has nothing to do.
+  useEffect(() => () => clearTimeout(waitTimerRef.current), []);
 
   // A picture already in the memory cache can be complete before its load event
   // is dispatched; frame it now rather than paint it pending for a frame. Then

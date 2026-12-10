@@ -1,9 +1,10 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import CloudinaryImage from "./CloudinaryImage";
 import FocusImage from "./FocusImage";
 import { focusTransform } from "../../hooks/useFocusImage";
 import { PLACEHOLDER_IMG } from "../../utils/helpers";
+import { GROUND_WAIT, forgetGrounds } from "../../utils/pictureGround";
 
 // Framing lives on the wrapper's attributes and its aria-hidden bands, which no
 // role or text query reaches; the measurements are faked onto the nodes.
@@ -197,5 +198,121 @@ describe("keeps a whole picture's placement and bands current", () => {
     expect(bands[0].style.width).toBe("");
     expect(bands[1].style.filter).toMatch(/^blur\(/);
     expect(parseFloat(bands[1].style.width)).toBeGreaterThan(parseFloat(before));
+  });
+});
+
+describe("fits a product picture to its frame by the trim it would take", () => {
+  // The ground probe (utils/pictureGround.js), answered the way Cloudinary
+  // would: at the size the trimmed 64px probe arrives at — or not yet, until a
+  // test calls `arrive`.
+  const RealImage = global.Image;
+  let probes;
+  let answer;
+  let waiting;
+  class ProbeImage {
+    set src(url) {
+      probes.push(url);
+      this.arrive = (size) => {
+        [this.naturalWidth, this.naturalHeight] = size;
+        this.onload?.();
+      };
+      if (answer) Promise.resolve().then(() => this.arrive(answer));
+      else waiting.push(this);
+    }
+  }
+  beforeEach(() => {
+    forgetGrounds();
+    probes = [];
+    waiting = [];
+    answer = null;
+    global.Image = ProbeImage;
+  });
+  afterEach(() => {
+    global.Image = RealImage;
+    jest.useRealTimers();
+  });
+
+  const load = (element, frame, picture) => {
+    const { container } = render(element);
+    const { wrap, img } = parts(container);
+    fake(wrap, { clientWidth: frame[0], clientHeight: frame[1] });
+    fake(img, {
+      complete: true,
+      naturalWidth: picture[0],
+      naturalHeight: picture[1],
+      currentSrc: COVER,
+    });
+    fireEvent.load(img);
+    return wrap;
+  };
+
+  it("fills the product page stage with a square photograph: a tenth off each side, no bands", async () => {
+    // The stage measures a hair under 4:5 inside its keyline. A square used to
+    // be shown whole here, its top and foot stretched into bands above and
+    // below it. A full-bleed photograph has nothing for the probe to trim.
+    answer = [64, 64];
+    const wrap = load(<CloudinaryImage src={COVER} alt="" fill />, [587, 734], [900, 900]);
+    // Held, invisible, until the picture's ground is known.
+    expect(wrap.hasAttribute("data-fit")).toBe(false);
+    expect(probes).toEqual([expect.stringContaining("/upload/w_64,h_64,c_scale/e_trim/")]);
+    await waitFor(() => expect(wrap.getAttribute("data-fit")).toBe("cover"));
+    expect(wrap.hasAttribute("data-extend")).toBe(false);
+  });
+
+  it("keeps a square on a plain ground whole there, its ground continued above and below", async () => {
+    answer = [53, 39]; // the soap bar, lying across white
+    const wrap = load(<CloudinaryImage src={COVER} alt="" fill />, [587, 734], [1254, 1254]);
+    await waitFor(() => expect(wrap.getAttribute("data-fit")).toBe("contain"));
+    expect(wrap.getAttribute("data-extend")).toBe("y");
+  });
+
+  it("asks nothing when the shapes settle the fit", () => {
+    const fills = load(<CloudinaryImage src={COVER} alt="" fill />, [400, 500], [1086, 1448]);
+    expect(fills.getAttribute("data-fit")).toBe("cover");
+    // Still whole in a square thumbnail, its sides continued.
+    const whole = load(<CloudinaryImage src={COVER} alt="" fill />, [54, 54], [640, 853]);
+    expect(whole.getAttribute("data-fit")).toBe("contain");
+    expect(whole.getAttribute("data-extend")).toBe("x");
+    expect(probes).toEqual([]);
+  });
+
+  it("fills a plain link's square at once: there is no probe to ask for", () => {
+    const wrap = load(
+      <CloudinaryImage src="https://example.com/soap.jpg" alt="" fill />,
+      [587, 734],
+      [900, 900]
+    );
+    expect(wrap.getAttribute("data-fit")).toBe("cover");
+    expect(probes).toEqual([]);
+  });
+
+  it("fills when the answer is slow, and re-frames when it lands", async () => {
+    jest.useFakeTimers();
+    const wrap = load(<CloudinaryImage src={COVER} alt="" fill />, [587, 734], [1254, 1254]);
+    expect(wrap.hasAttribute("data-fit")).toBe(false);
+    act(() => {
+      jest.advanceTimersByTime(GROUND_WAIT - 1);
+    });
+    expect(wrap.hasAttribute("data-fit")).toBe(false);
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(wrap.getAttribute("data-fit")).toBe("cover");
+    // Late, a plain ground after all: the picture is shown whole.
+    jest.useRealTimers();
+    waiting[0].arrive([53, 39]);
+    await waitFor(() => expect(wrap.getAttribute("data-fit")).toBe("contain"));
+    expect(probes).toHaveLength(1);
+  });
+
+  it("takes a caller's side tolerance", () => {
+    const wrap = load(
+      <CloudinaryImage src={COVER} alt="" fill sideTolerance={0.1} />,
+      [587, 734],
+      [900, 900]
+    );
+    expect(wrap.getAttribute("data-fit")).toBe("contain");
+    expect(wrap.getAttribute("data-extend")).toBe("y");
+    expect(probes).toEqual([]);
   });
 });

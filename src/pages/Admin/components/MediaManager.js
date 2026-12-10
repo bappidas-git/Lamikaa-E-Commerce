@@ -400,13 +400,16 @@ const MediaManager = ({ value, onChange, productName, errors }) => {
           Add image link
         </Button>
       </Box>
-      {/* The storefront's framing rule (utils/imageFrame.js), in the merchant's
-          words: what fills every frame, and what happens to anything else. */}
+      {/* The storefront's framing rule (utils/imageFrame.js and
+          utils/pictureGround.js), in the merchant's words: what fills every
+          frame, and what happens to anything else. */}
       <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -0.5, mb: 1 }}>
-        Best: portrait 4:5 or 3:4, at least 1080 × 1350 px. That fills the product cards and the
-        product page edge to edge. Wherever a picture would lose more than a sliver to fill a frame
-        (a square thumbnail, or a picture of another shape), it is shown whole instead, with its own
-        edges continued around it.
+        Best: portrait 4:5 or 3:4, or square, at least 1080 px wide. A portrait fills the product
+        cards and the product page edge to edge, and so does a square photograph that runs to its
+        edges, losing a tenth at its left and at its right. A square pack shot on a plain white or
+        cream ground is shown whole there instead, on that ground. In the square thumbnails a
+        portrait is shown whole, with its own edges continued around it, and so is a much wider or
+        taller picture anywhere.
       </Typography>
 
       {images.length === 0 ? (

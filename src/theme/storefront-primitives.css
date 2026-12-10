@@ -239,8 +239,9 @@
    Packaging is the product — a bottle whose cap has been sliced off by an
    `object-fit: cover` is a defect — so a bare <img> here contains, and a
    `<CloudinaryImage>` applies the storefront's one rule: it fills the plate
-   only when that trims a sliver of the picture at most, and otherwise shows the
-   whole picture with its own edges continued (utils/imageFrame.js).
+   only when that trims a sliver off the picture's top and foot, or at most a
+   tenth off each side of a photograph that runs to its edges, and otherwise
+   shows the whole picture with its own edges continued (utils/imageFrame.js).
 
    THE FRAME IS `--sf-plate-border`, NOT THE GLASS HAIRLINE. Every plate on the
    storefront — the chapter's stage and the card (both 4:5), the PDP stage, the
