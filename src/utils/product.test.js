@@ -6,8 +6,8 @@ import {
   primaryImage,
   productVideos,
   stageSrc,
-  stageFillSrc,
-  fillSrc,
+  plateSrc,
+  primaryImageUrl,
   resolvePrice,
   isPriceKnown,
 } from "./product";
@@ -247,40 +247,35 @@ describe("validateMedia", () => {
 });
 
 describe("stageSrc", () => {
-  it("pads the WHOLE cover to the stage ratio and never cuts it", () => {
+  // THE REGRESSION THIS PINS: the same cover looked right in the hero, zoomed
+  // on its own page and banded in every menu, because each surface reshaped it
+  // at the server (`c_pad,b_auto` here, `c_fill` there) before anyone knew its
+  // shape. The delivery URL now carries size and format and nothing else; the
+  // frame decides how the picture meets it (ui/CloudinaryImage, imageFrame.js).
+  it("delivers the WHOLE cover at its own shape — no pad, no fill, no crop", () => {
     const src = stageSrc(normalizeProduct(mediaProduct()), { w: 900 });
-    expect(src).not.toContain("c_crop");
-    expect(src).toContain("c_pad,ar_1:1,b_auto");
-    expect(src).toContain("f_auto,q_auto,w_900");
-  });
-
-  it("leaves a non-Cloudinary URL untouched", () => {
-    expect(stageSrc(normalizeProduct({ name: "X", images: [SHOT_2] }))).toBe(SHOT_2);
-  });
-});
-
-describe("stageFillSrc", () => {
-  // The other half of one rule: a label is padded because the artwork IS the
-  // product; a photographed scene is cropped to the frame, because the same pad
-  // spends a fifth of the stage on a band of sampled brown. The hero's card and
-  // the editorial chapters fill — and so must any picture OF them.
-  it("fills the frame from its centre, deterministically", () => {
-    const src = stageFillSrc(normalizeProduct(mediaProduct()), { w: 520, ar: "4:5" });
-    expect(src).toContain("c_fill,g_center,ar_4:5");
-    expect(src).not.toContain("c_pad");
-    expect(src).toContain("f_auto,q_auto,w_520");
-  });
-
-  it("takes the phone's square without a second rule", () => {
-    expect(stageFillSrc(normalizeProduct(mediaProduct()), { ar: "1:1" })).toContain(
-      "c_fill,g_center,ar_1:1"
-    );
+    expect(src).toContain("f_auto,q_auto,w_900,c_limit");
+    expect(src).not.toMatch(/c_pad|c_fill|c_crop|ar_|b_auto/);
   });
 
   it("leaves a non-Cloudinary URL untouched, and answers \"\" for nothing", () => {
-    expect(fillSrc(SHOT_2)).toBe(SHOT_2);
-    expect(fillSrc("")).toBe("");
-    expect(stageFillSrc(normalizeProduct({ name: "X" }))).toBe("");
+    expect(stageSrc(normalizeProduct({ name: "X", images: [SHOT_2] }))).toBe(SHOT_2);
+    expect(stageSrc(normalizeProduct({ name: "X" }))).toBe("");
+    expect(plateSrc("")).toBe("");
+    expect(plateSrc("   ")).toBe("");
+  });
+});
+
+describe("primaryImageUrl", () => {
+  it("is the primary picture exactly as uploaded, for <CloudinaryImage src>", () => {
+    const product = normalizeProduct(mediaProduct());
+    expect(primaryImageUrl(product)).toBe(primaryImage(product).url);
+    expect(primaryImageUrl(product)).not.toContain("f_auto");
+  });
+
+  it("is \"\" for a product with no picture", () => {
+    expect(primaryImageUrl(normalizeProduct({ name: "X" }))).toBe("");
+    expect(primaryImageUrl(null)).toBe("");
   });
 });
 

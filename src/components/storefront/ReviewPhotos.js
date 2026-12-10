@@ -35,8 +35,11 @@ import styles from "./ReviewPhotos.module.css";
 //
 // A TILE IS DELIVERED AT TILE SIZE. A photo the owner linked from Cloudinary is
 // fetched as a 240px square (the 78px tile on a 3x screen) rather than as its
-// master; the viewer asks for the full frame. A customer's own upload is a data
-// URL that was resized on the way in, and `cld()` hands it back untouched.
+// master; the viewer asks for the full frame. The square is cut around the
+// photo's SUBJECT (`g_auto`), not through its middle: a customer's phone shot is
+// usually a tall portrait, and its centre is as likely to be a sink as the
+// pack. A customer's own upload is a data URL that was resized on the way in,
+// and `cld()` hands it back untouched.
 // =============================================================================
 
 /** The largest tile (78px) on a 3x screen. */
@@ -123,7 +126,7 @@ const ReviewPhotos = ({ photos, name = "a customer", productName = "", size = "m
                   silent rather than announced twice. */}
               <img
                 className={styles.image}
-                src={cld(row.url, { ar: "1:1", gravity: "center", w: THUMB_WIDTH })}
+                src={cld(row.url, { ar: "1:1", gravity: "auto", w: THUMB_WIDTH })}
                 alt=""
                 loading="lazy"
                 decoding="async"

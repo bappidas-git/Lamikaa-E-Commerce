@@ -28,7 +28,7 @@ import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
 import { formatCurrency, getProductMinPrice, getProductMaxDiscount } from "../../utils/helpers";
 import { normalizeDealsConfig } from "../../utils/dealsConfig";
-import { plateSrc } from "../../utils/product";
+import AdminThumb from "./components/AdminThumb";
 
 // =============================================================================
 // Admin → Special Offers
@@ -110,7 +110,9 @@ const SelectionManager = ({
     return (
       <>
         {data.image ? (
-          <Avatar src={plateSrc(data.image, { w: 80 })} alt="" variant="rounded" sx={{ width: 40, height: 40 }} />
+          <Avatar alt="" variant="rounded" sx={{ width: 40, height: 40 }}>
+            <AdminThumb src={data.image} size={40} fallback={<Icon icon={data.icon || "mdi:tag"} />} />
+          </Avatar>
         ) : (
           <Avatar variant="rounded" sx={{ width: 40, height: 40, bgcolor: "action.selected", color: "primary.main" }}>
             <Icon icon={data.icon || "mdi:tag"} />

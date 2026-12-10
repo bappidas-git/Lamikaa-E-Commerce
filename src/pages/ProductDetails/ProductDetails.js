@@ -719,7 +719,7 @@ const ProductDetailsView = ({
     title: productSeoTitle(product),
     description:
       product.metaDescription?.trim() || product.promise || product.shortDescription,
-    image: stageSrc(product, { w: 1200, ar: "1:1" }),
+    image: stageSrc(product, { w: 1200 }),
     type: "product",
     jsonLd,
   });

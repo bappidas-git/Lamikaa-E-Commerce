@@ -79,7 +79,7 @@ describe("<ReviewPhotos>", () => {
     const tile = screen.getByRole("button", { name: "View photo from Ritu Bora at full size" });
     // alt="": the button around it carries the name.
     const thumb = within(tile).getByRole("img", { name: "" });
-    expect(thumb.getAttribute("src")).toContain("c_fill,g_center,ar_1:1");
+    expect(thumb.getAttribute("src")).toContain("c_fill,g_auto,ar_1:1");
     expect(thumb.getAttribute("src")).toContain("w_240");
 
     const { viewer } = await openViewer("View photo from Ritu Bora at full size");

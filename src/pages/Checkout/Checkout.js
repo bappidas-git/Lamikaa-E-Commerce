@@ -9,17 +9,19 @@ import { useOrder } from "../../context/OrderContext";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
-import {
-  formatCurrency,
-  PLACEHOLDER_IMG,
-  onImageError,
-} from "../../utils/helpers";
-import { cld } from "../../utils/cloudinary";
+import { formatCurrency } from "../../utils/helpers";
 import { STOREFRONT_CONFIG } from "../../theme/tokens";
 import { collapse } from "../../theme/motion";
 import { ONLINE_PAYMENTS_ENABLED, ROUTES } from "../../utils/constants";
 import useSeo from "../../hooks/useSeo";
-import { Button, Chip, EmptyState, GlassCard, SectionHeading } from "../../components/ui";
+import {
+  Button,
+  Chip,
+  CloudinaryImage,
+  EmptyState,
+  GlassCard,
+  SectionHeading,
+} from "../../components/ui";
 import QuantityStepper from "../../components/storefront/QuantityStepper";
 import styles from "./Checkout.module.css";
 
@@ -128,9 +130,18 @@ const etaFor = (method) => {
   return String(days) === "0" ? "Same day" : `${days} business days`;
 };
 
-/** The plate image for a cart LINE, which stores a bare URL and nothing else. */
-const lineThumb = (item, w) =>
-  item?.image ? cld(item.image, { w, ar: "1:1", pad: true }) : PLACEHOLDER_IMG;
+/** The plate picture for a cart LINE, which stores a bare URL and nothing else.
+    Framed by the rule every product picture follows (ui/CloudinaryImage):
+    whole, never cut or banded; a line with no picture shows the placeholder. */
+const LineThumb = ({ item, size }) => (
+  <CloudinaryImage
+    fill
+    src={item?.image}
+    alt=""
+    widths={[size * 2, size * 3]}
+    sizes={`${size}px`}
+  />
+);
 
 /** The stepper's ceiling: real stock when the line carries it, else none. */
 const stockCap = (item) =>
@@ -966,12 +977,7 @@ const Checkout = () => {
                         {cartItems.map((item) => (
                           <li key={item.id} className={styles.line}>
                             <div className={`sf-plate ${styles.plate}`}>
-                              <img
-                                src={lineThumb(item, 240)}
-                                alt=""
-                                loading="lazy"
-                                onError={onImageError}
-                              />
+                              <LineThumb item={item} size={80} />
                             </div>
 
                             <div className={styles.lineBody}>
@@ -1758,12 +1764,7 @@ const Checkout = () => {
                           {cartItems.map((item) => (
                             <li key={item.id} className={styles.recapItem}>
                               <div className={`sf-plate ${styles.recapThumb}`}>
-                                <img
-                                  src={lineThumb(item, 160)}
-                                  alt=""
-                                  loading="lazy"
-                                  onError={onImageError}
-                                />
+                                <LineThumb item={item} size={56} />
                               </div>
                               <div className={styles.recapItemBody}>
                                 <h4 className={styles.recapItemName}>{item.name}</h4>
@@ -1841,12 +1842,7 @@ const Checkout = () => {
                     {cartItems.slice(0, 3).map((item) => (
                       <li key={item.id} className={styles.railItem}>
                         <span className={`sf-plate ${styles.railThumb}`} aria-hidden="true">
-                          <img
-                            src={lineThumb(item, 96)}
-                            alt=""
-                            loading="lazy"
-                            onError={onImageError}
-                          />
+                          <LineThumb item={item} size={40} />
                         </span>
                         <span className={styles.railItemName}>
                           {item.name}

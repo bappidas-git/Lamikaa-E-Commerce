@@ -34,12 +34,14 @@
   width: 100%;
 }
 
-/* The 1:1 image plate every product card opens with — the same ratio
-   `.sf-plate` uses, so nothing shifts when the photograph arrives. */
+/* The image plate every product card opens with — the product frame
+   (`--sf-product-ratio`) the card's own plate uses, so nothing shifts when the
+   photograph arrives. A panel of other cards sets its own frame through
+   `--sf-skeleton-plate-ratio` (the ritual cards: 16:10). */
 .plate {
   display: block;
   width: 100%;
-  aspect-ratio: 1;
+  aspect-ratio: var(--sf-skeleton-plate-ratio, var(--sf-product-ratio));
   border-radius: var(--sf-radius-lg);
   margin-bottom: var(--sf-space-2);
 }

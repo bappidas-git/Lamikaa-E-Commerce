@@ -37,9 +37,11 @@
  * hero is untouched. Nothing in this file hardcodes a colour for either.
  *
  * WHAT THE STYLESHEET DOES NOT DO
- *   • It never crops the card artwork. The pack is pulled out of the cover
- *     photograph by the Cloudinary crop rectangle and padded to the ratio
- *     (`c_pad,b_auto`); CSS only ever contains it.
+ *   • It never decides how the card's picture meets the card. That is
+ *     `CloudinaryImage`'s smart framing, the one rule every product picture
+ *     on the storefront follows (utils/imageFrame.js): the 3:4 covers fill the
+ *     4:5 card with a sliver trimmed, and the phone's square shows them whole
+ *     with their own edges continued — never a sliced pump.
  *   • It never re-states a primitive. The buttons are `.sf-btn*`, the chips
  *     `.sf-chip*`, the eyebrow `.sf-eyebrow`, the plate `.sf-plate`, the lamps
  *     `.sf-glow*`. Where a rule below overrides one of those it is written as a
@@ -1243,7 +1245,9 @@
     width: 100%;
     max-width: var(--sf-hero-card-width);
     margin-inline: 0;
-    aspect-ratio: 4 / 5;
+    /* The product frame — the shape the card, the chapters and the product
+       page frame the same covers in. */
+    aspect-ratio: var(--sf-product-ratio);
   }
 
   .skeletonInner {
@@ -1255,7 +1259,7 @@
     width: 100%;
     max-width: 420px;
     margin-inline: 0;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: var(--sf-product-ratio);
   }
 
   /* ---- COPY LEFT · CARD RIGHT — the classic spread ----------------------

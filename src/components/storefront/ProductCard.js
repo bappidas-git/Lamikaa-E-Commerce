@@ -1,22 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import StarRating from "./StarRating";
-import { Button, Chip, GlassCard, Price } from "../ui";
-import { isCloudinary } from "../../utils/cloudinary";
+import { Button, Chip, CloudinaryImage, GlassCard, Price } from "../ui";
 import {
   normalizeProduct,
   primaryImage,
+  primaryImageUrl,
   productAlt,
   resolvePrice,
-  stageSrc,
 } from "../../utils/product";
-import {
-  buildCartItem,
-  onImageError,
-  PLACEHOLDER_IMG,
-  productFlagMarks,
-  productPath,
-} from "../../utils/helpers";
+import { buildCartItem, productFlagMarks, productPath } from "../../utils/helpers";
 import styles from "./ProductCard.module.css";
 
 // =============================================================================
@@ -29,12 +22,14 @@ import styles from "./ProductCard.module.css";
 // buildCartItem) and `onToggleWishlist` (WishlistContext).
 //
 // THE CARD IS THE LABEL
-//   Glass, radius lg, and inside it a 1:1 `.sf-plate` with the pack's label
-//   crop CONTAINED on it — packaging is the product, so a bottle is never
-//   sliced to fill a square (utils/product.js `stageSrc` letterboxes it on a
-//   ground sampled from the shot's own edges). Then a quiet stack: the ritual
-//   step and up to two concerns, the name in Fraunces, the product's own
-//   promise, the owner-mandated badges, the price.
+//   Glass, radius lg, and inside it a `.sf-plate` in THE PRODUCT FRAME
+//   (`--sf-product-ratio`, 4:5) — the shape the hero's card, the chapters and
+//   the product page frame the same cover in, so a product looks the same on
+//   every surface it appears on. The cover fills it (a 3:4 poster loses 3% top
+//   and foot); a picture of another shape is shown whole with its own edges
+//   continued, never sliced (ui/CloudinaryImage, utils/imageFrame.js). Then a
+//   quiet stack: the ritual step and up to two concerns, the name in Fraunces,
+//   the product's own promise, the owner-mandated badges, the price.
 //
 // THE DOM IS media -> body -> action, ALWAYS
 //   The action is LAST so it is the last tab stop and keyboard order reads
@@ -69,9 +64,9 @@ import styles from "./ProductCard.module.css";
 // =============================================================================
 
 // The plate's real layout widths. A wishlist snapshot or an admin-typed link is
-// not a Cloudinary upload and gets no srcSet — `cld()` would hand back the same
-// URL for every width, and four identical candidates is a lie the browser then
-// has to pick from.
+// not a Cloudinary upload and gets no srcSet (`CloudinaryImage` omits it) —
+// `cld()` would hand back the same URL for every width, and four identical
+// candidates is a lie the browser then has to pick from.
 const PLATE_WIDTHS = [320, 480, 640, 900];
 
 // One `sizes` for every grid this card lands in: ~300px in the 4-up desktop
@@ -111,17 +106,6 @@ export const stepLabel = (product) => {
   };
 };
 
-/** The plate's `src` and (Cloudinary only) its `srcSet`. */
-export const plateSources = (product) => {
-  const src = stageSrc(product, { w: 640 });
-  if (!src) return { src: PLACEHOLDER_IMG, srcSet: undefined };
-  if (!isCloudinary(primaryImage(product)?.url)) return { src, srcSet: undefined };
-  return {
-    src,
-    srcSet: PLATE_WIDTHS.map((w) => `${stageSrc(product, { w })} ${w}w`).join(", "),
-  };
-};
-
 const ProductCard = ({
   product,
   onAddToCart,
@@ -153,7 +137,6 @@ const ProductCard = ({
   const concerns = p.concerns.slice(0, MAX_CONCERNS);
   const flagMarks = productFlagMarks(p);
   const badges = Array.isArray(p.badges) ? p.badges : [];
-  const { src, srcSet } = plateSources(p);
   const to = productPath(p);
 
   const handleAdd = () => {
@@ -187,14 +170,19 @@ const ProductCard = ({
               swallows the tap). The image carries the real alt text, so the
               link takes its accessible name from it rather than repeating it. */}
           <Link to={to} className={`sf-plate ${styles.plate}`}>
-            <img
-              src={src}
-              srcSet={srcSet}
-              sizes={srcSet ? PLATE_SIZES : undefined}
+            {/* The cover as uploaded; the plate is the product frame (4:5)
+                and `CloudinaryImage` fits the picture to it by the one rule
+                every product picture follows — filled when that costs a
+                sliver, shown whole with its own edges continued when it
+                would cost more. A product with no picture shows the inline
+                placeholder. */}
+            <CloudinaryImage
+              fill
+              src={primaryImageUrl(p)}
               alt={productAlt(p, primaryImage(p))}
-              loading="lazy"
-              decoding="async"
-              onError={onImageError}
+              widths={PLATE_WIDTHS}
+              sizes={PLATE_SIZES}
+              className={styles.picture}
             />
           </Link>
 

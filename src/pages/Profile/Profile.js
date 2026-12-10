@@ -5,11 +5,10 @@ import { fireAlert } from "../../utils/alerts";
 import { useAuth } from "../../hooks/useAuth";
 import { useWishlist } from "../../context/WishlistContext";
 import apiService, { getErrorMessage } from "../../services/api";
-import { formatDate, formatCurrency, getInitials, generateId, isValidPhone, onImageError } from "../../utils/helpers";
-import { plateSrc } from "../../utils/product";
+import { formatDate, formatCurrency, getInitials, generateId, isValidPhone } from "../../utils/helpers";
 import { collapse, reveal } from "../../theme/motion";
 import { ROUTES } from "../../utils/constants";
-import { Button, Chip, EmptyState, GlassCard } from "../../components/ui";
+import { Button, Chip, CloudinaryImage, EmptyState, GlassCard } from "../../components/ui";
 import { orderStatusInfo } from "../../utils/orderStatus";
 import useSeo from "../../hooks/useSeo";
 import styles from "./Profile.module.css";
@@ -1369,11 +1368,12 @@ const Profile = () => {
                           >
                             <span className={`sf-plate ${styles.recentPlate}`}>
                               {firstItem.image ? (
-                                <img
-                                  src={plateSrc(firstItem.image, { w: 160 })}
+                                <CloudinaryImage
+                                  fill
+                                  src={firstItem.image}
                                   alt=""
-                                  loading="lazy"
-                                  onError={onImageError}
+                                  widths={[112, 168]}
+                                  sizes="56px"
                                 />
                               ) : null}
                             </span>

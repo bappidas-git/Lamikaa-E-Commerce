@@ -439,12 +439,6 @@ button.figure:focus-visible {
   border-radius: var(--sf-radius-sm);
 }
 
-.recentPlate img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .recentBody {
   flex: 1 1 auto;
   min-width: 0;

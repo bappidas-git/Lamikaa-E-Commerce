@@ -233,13 +233,17 @@
   }
 }
 
-/* The image plate: a 1:1 surface a product photograph is CENTRED on, never
-   cropped to. Packaging is the product — a bottle whose cap has been sliced off
-   by an `object-fit: cover` is a defect, so everything inside a plate contains.
+/* The image plate: the surface a product photograph sits on, 1:1 unless its
+   frame says otherwise (the product frames are 4:5, `--sf-product-ratio`).
+   Packaging is the product — a bottle whose cap has been sliced off by an
+   `object-fit: cover` is a defect — so a bare <img> here contains, and a
+   `<CloudinaryImage>` applies the storefront's one rule: it fills the plate
+   only when that trims a sliver of the picture at most, and otherwise shows the
+   whole picture with its own edges continued (utils/imageFrame.js).
 
    THE FRAME IS `--sf-plate-border`, NOT THE GLASS HAIRLINE. Every plate on the
-   storefront — the chapter's editorial 4:5 stage, the card's 1:1, the PDP
-   stage, the drawer and search thumbs — is the same surface, so the frame is
+   storefront — the chapter's stage and the card (both 4:5), the PDP stage, the
+   drawer and search thumbs — is the same surface, so the frame is
    stated once here and every one of them picks it up, at every width and in
    both token scopes. The glass hairline is for glass; a plate carries artwork
    that often ends in its own near-white, and at 10% ink the edge of the
@@ -262,6 +266,10 @@
    work the extra pixel would: at 3x the browser paints this as a crisp physical
    line rather than the soft half-pixel a 1px CSS border gives a desktop. */
 .sf-plate {
+  /* Positioned so a picture can be laid over the plate's whole box
+     (`<CloudinaryImage fill>`) without the plate's grid having to resolve a
+     percentage height — which an auto-sized row does not do in every shape. */
+  position: relative;
   background: var(--sf-color-surface);
   border: 1px solid var(--sf-plate-border);
   border-radius: var(--sf-radius-lg);

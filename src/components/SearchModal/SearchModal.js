@@ -4,10 +4,10 @@ import { Icon } from "@iconify/react";
 import { motion, useReducedMotion } from "framer-motion";
 import apiService from "../../services/api";
 import brand from "../../config/brand";
-import { Button, Chip, Modal, Price } from "../ui";
+import { Button, Chip, CloudinaryImage, Modal, Price } from "../ui";
 import { useCart } from "../../hooks/useCart";
-import { buildCartItem, onImageError, productPath } from "../../utils/helpers";
-import { isPriceKnown, stageSrc } from "../../utils/product";
+import { buildCartItem, productPath } from "../../utils/helpers";
+import { isPriceKnown, primaryImageUrl } from "../../utils/product";
 import { categoryPath } from "../../utils/categories";
 import { rankProducts } from "../../utils/search";
 import { ROUTES } from "../../utils/constants";
@@ -387,7 +387,7 @@ const SearchModal = ({ open, onClose }) => {
     const product = entry.product;
     const buyable = isPriceKnown(product);
     const label = product.shortName || product.name;
-    const thumb = stageSrc(product, { w: 112 });
+    const thumb = primaryImageUrl(product);
     const isActive = index === activeIndex;
     // Roving tabIndex: exactly one row is in the tab order, and with nothing
     // highlighted it is the first — so Tab out of the field reaches the best
@@ -412,7 +412,9 @@ const SearchModal = ({ open, onClose }) => {
           onFocus={() => setActiveIndex(index)}
         >
           <span className={`sf-plate ${styles.thumb}`}>
-            {thumb ? <img src={thumb} alt="" loading="lazy" onError={onImageError} /> : null}
+            {thumb ? (
+              <CloudinaryImage fill src={thumb} alt="" widths={[112, 168]} sizes="56px" />
+            ) : null}
           </span>
           {/* A <div>, not a <span>: `Price` renders a block element, and an
               <a> inside an <li> may hold flow content while a <span> may not. */}

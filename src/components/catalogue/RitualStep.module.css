@@ -104,9 +104,13 @@
   min-width: 0;
 }
 
-.plate {
+/* The product frame (`--sf-product-ratio`), like every card the pack appears
+   on; compound so it beats the primitive's square whatever order the sheets
+   land in. The picture is a `CloudinaryImage fill`, which owns the fit. */
+.plateCol .plate {
   display: grid;
   width: clamp(96px, 42%, 160px);
+  aspect-ratio: var(--sf-product-ratio);
   transition: border-color var(--sf-transition-fast);
 }
 
@@ -254,7 +258,7 @@ a.nameLink:focus-visible {
     align-items: start;
   }
 
-  .plate {
+  .plateCol .plate {
     width: 240px;
   }
 

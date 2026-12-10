@@ -3,6 +3,7 @@ import {
   productsForCategory,
   firstProductForCategory,
   categoryImage,
+  categoryPictureUrl,
   categoryThumbSrc,
 } from "./catalogue";
 
@@ -104,6 +105,25 @@ describe("categoryImage", () => {
   });
 });
 
+describe("categoryPictureUrl", () => {
+  it("is the admin's own picture, as uploaded, ahead of any product cover", () => {
+    expect(categoryPictureUrl(faceCare({ image: CLOUDINARY_TILE }), faceWash())).toBe(
+      CLOUDINARY_TILE
+    );
+  });
+
+  it("falls back to the product's primary picture, untransformed", () => {
+    const url = categoryPictureUrl(faceCare(), faceWash());
+    expect(url).toContain("cover.jpg");
+    expect(url).not.toContain("f_auto");
+  });
+
+  it("is empty when there is neither", () => {
+    expect(categoryPictureUrl(faceCare(), null)).toBe("");
+    expect(categoryPictureUrl(null)).toBe("");
+  });
+});
+
 describe("categoryThumbSrc", () => {
   it("shows the admin's image even when the category has products", () => {
     // THE REGRESSION THIS FILE EXISTS FOR. Both are present; the category's own
@@ -125,13 +145,15 @@ describe("categoryThumbSrc", () => {
     expect(categoryThumbSrc(null, null)).toBe("");
   });
 
-  it("delivers a Cloudinary tile sized, formatted and padded to the plate", () => {
+  it("delivers a Cloudinary tile sized and formatted, but WHOLE and unreshaped", () => {
     const src = categoryThumbSrc(faceCare({ image: CLOUDINARY_TILE }), null, {
       w: 96,
     });
-    // c_pad letterboxes a wide banner into the square rather than cutting it.
-    expect(src).toContain("c_pad,ar_1:1,b_auto");
-    expect(src).toContain("f_auto,q_auto,w_96");
+    // The frame decides how the picture meets it (ui/CloudinaryImage); a pad or
+    // a fill baked in here is how one picture came to look different on every
+    // surface — banded in the menu, zoomed on the product page.
+    expect(src).toContain("f_auto,q_auto,w_96,c_limit");
+    expect(src).not.toMatch(/c_pad|c_fill|ar_|b_auto/);
   });
 
   it("hands back a non-Cloudinary URL untouched", () => {

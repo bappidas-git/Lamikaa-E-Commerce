@@ -3,10 +3,9 @@ import { motion, useReducedMotion } from "framer-motion";
 import brand from "../../config/brand";
 import { ROUTES } from "../../utils/constants";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
-import { responsiveImage } from "../../utils/cloudinary";
 import { retryOriginalUpload } from "../../utils/helpers";
 import { reveal } from "../../theme/motion";
-import { Button, GlassCard, GlowWrap } from "../ui";
+import { Button, FocusImage, GlassCard, GlowWrap } from "../ui";
 import LegalNote from "../brand/LegalNote";
 import NewsletterForm from "../brand/NewsletterForm";
 import styles from "./FullPageCta.module.css";
@@ -189,9 +188,16 @@ const FullPageCta = ({ content }) => {
     <section className={styles.section} aria-labelledby={HEADING_ID}>
       {/* ---- 1. The photograph ------------------------------------------ */}
       {image ? (
-        <img
-          className={`sf-placeholder-media ${styles.photo}`}
-          {...responsiveImage(image)}
+        <FocusImage
+          // A BACKDROP: it fills the section whatever its shape (`whole` off),
+          // laid over the section (`fill`), with the placeholder treatment on
+          // the picture itself — not on its frame, where the primitive's wash
+          // would be painted a second time over the section's own.
+          fill
+          whole={false}
+          className={styles.photo}
+          imgClassName="sf-placeholder-media"
+          src={image}
           alt=""
           loading="lazy"
           decoding="async"

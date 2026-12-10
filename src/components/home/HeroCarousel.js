@@ -546,12 +546,13 @@ const HeroSlide = ({
         className={styles.mediaGlow}
       >
         {loadMedia && (
+          // The picture as uploaded, in the card's own frame (square on a
+          // phone, the product frame above it); `CloudinaryImage` fits one to
+          // the other by the rule every product picture follows, so the
+          // cover here is framed exactly as on its card and its own page.
           <CloudinaryImage
             src={mediaSrc}
             alt={mediaAlt}
-            ar={isMobile ? "1:1" : "4:5"}
-            gravity="center"
-            fit="cover"
             plate
             widths={[480, 768, 1080]}
             sizes="(max-width: 768px) 80vw, 40vw"

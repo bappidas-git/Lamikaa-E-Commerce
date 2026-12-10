@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCart } from "../../hooks/useCart";
 import { reveal } from "../../theme/motion";
-import { buildCartItem, onImageError, productPath } from "../../utils/helpers";
-import { primaryImage, productAlt, stageSrc } from "../../utils/product";
-import { Button, Chip, Price } from "../ui";
+import { buildCartItem, productPath } from "../../utils/helpers";
+import { primaryImage, primaryImageUrl, productAlt } from "../../utils/product";
+import { Button, Chip, CloudinaryImage, Price } from "../ui";
 import styles from "./RitualStep.module.css";
 
 // =============================================================================
@@ -171,12 +171,12 @@ const RitualStep = ({
       <div className={styles.plateCol}>
         {product ? (
           <Link to={to} className={`sf-plate ${styles.plate}`}>
-            <img
-              src={stageSrc(product, { w: 480 })}
+            <CloudinaryImage
+              fill
+              src={primaryImageUrl(product)}
               alt={productAlt(product, primaryImage(product))}
-              loading="lazy"
-              decoding="async"
-              onError={onImageError}
+              widths={[240, 320, 480, 720]}
+              sizes="(min-width: 769px) 240px, 42vw"
             />
           </Link>
         ) : (

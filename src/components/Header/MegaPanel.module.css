@@ -283,7 +283,9 @@
 }
 
 /* The plate primitive at 40px. `aspect-ratio: 1` comes with it, so only the
-   width and the smaller radius are set here. */
+   width and the smaller radius are set here; the picture inside is framed by
+   `CloudinaryImage` (whole, with its own edges continued, when it is not
+   square). */
 .thumb {
   width: 40px;
   border-radius: var(--sf-radius-sm);
@@ -375,28 +377,31 @@
   gap: var(--sf-space-2);
 }
 
-.featuredPlate {
+.featured .featuredPlate {
   /* SIZED BY THE SCREEN, NOT BY THE COLUMN.
-     It used to be `width: 100%`, and with the primitive's `aspect-ratio: 1`
-     that made it 378px of photograph in a 428px column. That alone made the
-     featured column 125px TALLER than the categories list beside it, which
-     made the whole sheet taller than a 720px screen — which is how the card
-     came to hang out of the bottom of the menu.
-     So the plate takes a HEIGHT and lets its square find the width, rather
-     than taking the width and letting the square find a height nobody has
-     budgeted for. The height is whatever is left of the screen once the
-     chrome, the gutter and the card's own type have been paid for, held
-     between a floor and a ceiling: 252px is the pack shot's resting size in
-     this menu — which brings the three columns level — and under
-     140px it is not a pack shot any more, so the sheet stops shrinking it and
-     scrolls instead. The `vh` line is the fallback for a browser without
-     `svh`, in the order the panel's own budget already uses.
-     STILL SQUARE, and centred rather than stretched. A pack shot is shot
-     square; a landscape plate would either letterbox it between two strips of
-     bare plate or ask Cloudinary to pad it onto a sampled ground, and `b_auto`
-     on artwork with a pale edge lays a grey band down each side of a dark
-     card. A square plate hugs whatever it is given. */
+     It used to be `width: 100%`, and with a square plate that made it 378px of
+     photograph in a 428px column. That alone made the featured column 125px
+     TALLER than the categories list beside it, which made the whole sheet
+     taller than a 720px screen — which is how the card came to hang out of the
+     bottom of the menu.
+     So the plate takes a HEIGHT and lets its ratio find the width, rather than
+     taking the width and letting the ratio find a height nobody has budgeted
+     for. The height is whatever is left of the screen once the chrome, the
+     gutter and the card's own type have been paid for, held between a floor
+     and a ceiling: 252px is the pack shot's resting size in this menu — which
+     brings the three columns level — and under 140px it is not a pack shot any
+     more, so the sheet stops shrinking it and scrolls instead. The `vh` line is
+     the fallback for a browser without `svh`, in the order the panel's own
+     budget already uses.
+     THE PRODUCT FRAME (`--sf-product-ratio`), centred rather than stretched:
+     the same shape the pack's card and its own page frame it in, so the
+     featured product looks here exactly as it does one click away. Compound,
+     so the ratio beats the primitive's square whatever order the sheets land
+     in. The picture is a `CloudinaryImage fill`, laid over the positioned
+     plate — a definite box on both axes, where a percentage height against the
+     plate's auto-sized grid row would not resolve. */
   position: relative;
+  aspect-ratio: var(--sf-product-ratio);
   width: auto;
   max-width: 100%;
   height: clamp(
@@ -411,24 +416,6 @@
   );
   margin-inline: auto;
   margin-bottom: var(--sf-space-2);
-}
-
-/* THE IMAGE IS POSITIONED, NOT SIZED IN PERCENTAGES.
-   `.sf-plate img` is `width: 100%; height: 100%; object-fit: contain`, and the
-   height half of that does not resolve in a plate this shape: the plate is a
-   grid whose single row is auto-sized, so a percentage height against it is
-   treated as `auto` — the image takes its size from its width alone, comes out
-   SQUARE, and is cropped by the plate's own `overflow: hidden`. That is the one
-   thing a plate exists to prevent ("packaging is the product — a bottle whose
-   cap has been sliced off is a defect"), and it went unnoticed for as long as
-   every plate was square, because a square image in a square box overflows by
-   nothing. `inset: 0` against the positioned plate is a DEFINITE box on both
-   axes, so `object-fit: contain` centres the pack shot the way it promises.
-   Fixed here rather than in the primitive: the square plate is correct
-   everywhere else it is used, and this is the only plate that is not one. */
-.featuredPlate img {
-  position: absolute;
-  inset: 0;
 }
 
 .featuredEyebrow {

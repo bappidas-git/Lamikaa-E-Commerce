@@ -241,8 +241,6 @@ const ReturnModal = ({ open, order, existingReturns = [], onClose, onSubmitted }
                       src={it.image}
                       alt=""
                       plate
-                      ar="1:1"
-                      pad
                       aspectRatio="1 / 1"
                       widths={[96, 144, 192]}
                       sizes="48px"

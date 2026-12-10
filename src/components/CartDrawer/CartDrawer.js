@@ -13,11 +13,10 @@ import { useCart } from "../../hooks/useCart";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
-import { onImageError, PLACEHOLDER_IMG, productPath } from "../../utils/helpers";
-import { cld } from "../../utils/cloudinary";
+import { productPath } from "../../utils/helpers";
 import { ROUTES } from "../../utils/constants";
 import { DURATION, INSTANT, t, tween } from "../../theme/motion";
-import { Button, Drawer, GlassCard } from "../ui";
+import { Button, CloudinaryImage, Drawer, GlassCard } from "../ui";
 import CrossSell from "../cart/CrossSell";
 import QuantityStepper from "../storefront/QuantityStepper";
 import styles from "./CartDrawer.module.css";
@@ -88,12 +87,6 @@ export const freeShippingThreshold = (methods) => {
     .filter((value) => Number.isFinite(value) && value > 0);
   return bars.length ? Math.min(...bars) : null;
 };
-
-/** The plate image for a cart LINE, which stores a bare URL and nothing else. */
-const lineThumb = (item) =>
-  item?.image
-    ? cld(item.image, { w: 160, ar: "1:1", pad: true })
-    : PLACEHOLDER_IMG;
 
 /** The stepper's ceiling: real stock when the line carries it, else none. */
 const stockCap = (item) =>
@@ -415,11 +408,16 @@ const CartDrawer = ({ open, onClose }) => {
                       tabIndex={-1}
                       aria-hidden="true"
                     >
-                      <img
-                        src={lineThumb(item)}
+                      {/* A cart line stores a bare URL; the plate frames it by
+                          the rule every product picture follows (whole, never
+                          cut or banded), and a line with none shows the
+                          placeholder. */}
+                      <CloudinaryImage
+                        fill
+                        src={item.image}
                         alt=""
-                        loading="lazy"
-                        onError={onImageError}
+                        widths={[144, 216]}
+                        sizes="72px"
                       />
                     </Link>
 

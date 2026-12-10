@@ -7,13 +7,13 @@ import useSeo from "../../hooks/useSeo";
 import { useCart } from "../../hooks/useCart";
 import { breadcrumbJsonLd, itemListJsonLd } from "../../utils/seo";
 import { ROUTES } from "../../utils/constants";
-import { buildCartItem, formatCurrency, onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
+import { buildCartItem, formatCurrency } from "../../utils/helpers";
 import { isPriceKnown, resolvePrice } from "../../utils/product";
 import {
   Button,
   ContentBlocks,
   ErrorState,
+  FocusImage,
   GlassCard,
   SectionHeading,
   Skeleton,
@@ -273,15 +273,13 @@ const RitualDetailView = ({ status, ritual, products, retry }) => {
           {!failed && ritual?.image ? (
             <div className={styles.headMedia}>
               <div className={`sf-placeholder-media ${styles.mediaFrame}`}>
-                <img
+                <FocusImage
                   className={styles.image}
-                  {...responsiveImage(ritual.image, {
-                    sizes: "(min-width: 1280px) 480px, (min-width: 1025px) 38vw, 100vw",
-                  })}
+                  src={ritual.image}
+                  sizes="(min-width: 1280px) 480px, (min-width: 1025px) 38vw, 100vw"
                   alt=""
                   loading="eager"
                   decoding="async"
-                  onError={onImageError}
                 />
               </div>
             </div>

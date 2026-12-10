@@ -110,19 +110,14 @@ describe("thumbLabel", () => {
 });
 
 describe("thumbSource", () => {
-  // Even handed a row that still carries one, the thumbnail never cuts: the
-  // whole frame is padded into the square.
-  it("delivers a 144px square holding the whole frame", () => {
-    const url = thumbSource(COVER);
-    expect(url).not.toContain("c_crop");
-    expect(url).toContain("c_pad,ar_1:1,b_auto");
-    expect(url).toContain("w_144");
+  // The rail tile is framed by the same rule as the stage, in the browser; the
+  // source it is handed is the picture as uploaded, never one reshaped for it.
+  it("is the row's own picture, untransformed", () => {
+    expect(thumbSource(COVER)).toBe(COVER.url);
   });
 
-  it("shows a video's poster, square and uncropped", () => {
-    const url = thumbSource(HOW_TO);
-    expect(url).not.toContain("c_crop");
-    expect(url).toContain("c_pad,ar_1:1,b_auto");
+  it("shows a video's poster", () => {
+    expect(thumbSource(HOW_TO)).toBe(HOW_TO.poster);
   });
 
   it("falls back to the pack when a clip has no poster", () => {
@@ -130,10 +125,12 @@ describe("thumbSource", () => {
     expect(thumbSource(STORY, "")).toBe("");
   });
 
-  // A placeholder host has no transformation API; the URL comes back as given
-  // rather than mangled into a 404.
   it("leaves a non-Cloudinary URL exactly as it is", () => {
     expect(thumbSource(STILL_2)).toBe(STILL_2.url);
+  });
+
+  it("answers \"\" for no row at all", () => {
+    expect(thumbSource(null)).toBe("");
   });
 });
 
@@ -191,10 +188,10 @@ describe("<MediaGallery> — the rendered gallery", () => {
 
   // One shot per row. A record carrying a legacy crop gets it dropped in
   // normalisation, so there is no "Full label" pill offering a second version
-  // that no longer exists — and the stage is delivered square and FILLED, not
-  // padded, with the desktop's 4:5 taken by `object-fit: cover` rather than by
-  // a second server-side crop the phone would also have paid for.
-  it("fills the stage frame, with no front-panel toggle to offer", () => {
+  // that no longer exists — and the stage is delivered WHOLE, at its own shape.
+  // It used to be cut square at the server and cut again to 4:5 by the browser:
+  // the zoomed, pump-less pack this file now guards against.
+  it("delivers the stage frame whole, with no front-panel toggle to offer", () => {
     renderGallery(FACE_WASH);
 
     expect(screen.queryByRole("button", { name: /Full label|Front panel/ })).toBeNull();
@@ -203,14 +200,14 @@ describe("<MediaGallery> — the rendered gallery", () => {
     const plate = within(
       screen.getByRole("group", { name: "Black Rice Face Wash media" })
     ).getByRole("img", { name: "Black Rice Face Wash — label" });
-    expect(plate.getAttribute("src")).not.toContain("c_crop");
-    expect(plate.getAttribute("src")).toContain("c_fill,g_center,ar_1:1");
-    expect(plate.getAttribute("src")).not.toContain("b_auto");
-    expect(plate.getAttribute("srcset") || "").not.toContain("c_crop");
+    const src = plate.getAttribute("src");
+    expect(src).toContain("c_limit");
+    expect(src).not.toMatch(/c_crop|c_fill|c_pad|ar_|b_auto/);
+    expect(plate.getAttribute("srcset") || "").not.toMatch(/c_crop|c_fill|c_pad/);
 
     // And the rail shows the same uncut frame in miniature.
     const thumb = within(screen.getByRole("tablist")).getAllByRole("img")[0];
-    expect(thumb.getAttribute("src")).not.toContain("c_crop");
+    expect(thumb.getAttribute("src")).not.toMatch(/c_crop|c_fill|c_pad/);
   });
 
   it("renders a one-image, no-video product with no rail, arrows or counter", () => {

@@ -6,14 +6,14 @@ import useSeo from "../../hooks/useSeo";
 import { reveal } from "../../theme/motion";
 import { groupRitualsByCategory, ritualPath } from "../../utils/categories";
 import { ROUTES } from "../../utils/constants";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
-import { stageSrc } from "../../utils/product";
+import { primaryImageUrl } from "../../utils/product";
 import {
   Button,
   Chip,
+  CloudinaryImage,
   EmptyState,
   ErrorState,
+  FocusImage,
   GlassCard,
   SectionHeading,
   Skeleton,
@@ -60,8 +60,8 @@ import styles from "./Rituals.module.css";
 // below moves when the data lands.
 const SKELETON_COUNT = 3;
 
-// 48px on the page, so 96 covers a 2x screen.
-const THUMB_WIDTH = 96;
+// 48px on a phone and 56px from 769px: the 2x and 3x files for those.
+const THUMB_WIDTHS = [112, 168];
 
 /** "1 ritual", "3 rituals" — the count a collection's heading carries. */
 export const ritualCountLabel = (count) => {
@@ -149,15 +149,18 @@ const RitualRow = ({ ritual, products, index, headingAs: Heading = "h2" }) => {
       >
         {ritual.image ? (
           <div className={`sf-placeholder-media ${styles.media}`}>
-            <img
+            {/* A photograph in a frame whose shape follows the words beside
+                it: cropped around its subject to whatever shape that is, or
+                shown whole when that shape would gut it. `fill` lays it over
+                the positioned frame, which `.image` covers. */}
+            <FocusImage
+              fill
               className={styles.image}
-              {...responsiveImage(ritual.image, {
-                sizes: "(min-width: 1280px) 540px, (min-width: 900px) 42vw, 100vw",
-              })}
+              src={ritual.image}
+              sizes="(min-width: 1280px) 540px, (min-width: 900px) 42vw, 100vw"
               alt=""
               loading="lazy"
               decoding="async"
-              onError={onImageError}
             />
           </div>
         ) : (
@@ -184,12 +187,12 @@ const RitualRow = ({ ritual, products, index, headingAs: Heading = "h2" }) => {
                 <span className={styles.stripStep} key={`${step.order}-${position}`}>
                   <span className={`sf-plate ${styles.thumb}`}>
                     {step.product ? (
-                      <img
-                        src={stageSrc(step.product, { w: THUMB_WIDTH })}
+                      <CloudinaryImage
+                        fill
+                        src={primaryImageUrl(step.product)}
                         alt=""
-                        loading="lazy"
-                        decoding="async"
-                        onError={onImageError}
+                        widths={THUMB_WIDTHS}
+                        sizes="56px"
                       />
                     ) : null}
                   </span>

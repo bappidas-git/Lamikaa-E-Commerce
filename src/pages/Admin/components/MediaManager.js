@@ -400,6 +400,14 @@ const MediaManager = ({ value, onChange, productName, errors }) => {
           Add image link
         </Button>
       </Box>
+      {/* The storefront's framing rule (utils/imageFrame.js), in the merchant's
+          words: what fills every frame, and what happens to anything else. */}
+      <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: -0.5, mb: 1 }}>
+        Best: portrait 4:5 or 3:4, at least 1080 × 1350 px. That fills the product cards and the
+        product page edge to edge. Wherever a picture would lose more than a sliver to fill a frame
+        (a square thumbnail, or a picture of another shape), it is shown whole instead, with its own
+        edges continued around it.
+      </Typography>
 
       {images.length === 0 ? (
         <Box sx={{ p: 2, border: "1px dashed", borderColor: "divider", borderRadius: 1, textAlign: "center" }}>

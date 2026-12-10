@@ -2,10 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { resolveRitualSteps } from "../../services/api";
 import { ritualPath } from "../../utils/categories";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
-import { stageSrc } from "../../utils/product";
-import { Chip, GlassCard } from "../ui";
+import { primaryImageUrl } from "../../utils/product";
+import { Chip, CloudinaryImage, FocusImage, GlassCard } from "../ui";
 import styles from "./RitualCard.module.css";
 
 // =============================================================================
@@ -50,8 +48,8 @@ import styles from "./RitualCard.module.css";
 // to five steps; a sixth would wrap the row and turn the sequence into a list.
 const MAX_STRIP_STEPS = 5;
 
-// 40px on the page, so 80 covers a 2x screen.
-const THUMB_WIDTH = 80;
+// 40px on the page: the 2x and 3x files for it.
+const THUMB_WIDTHS = [80, 120];
 
 /**
  * The one line under the ritual's name.
@@ -83,16 +81,18 @@ export const stepCountLabel = (count) => {
 const numeral = (order, index) =>
   String(Number.isFinite(Number(order)) ? Number(order) : index + 1).padStart(2, "0");
 
-/** One 40px plate, or an empty one where the step's product is unknown. */
+/** One 40px plate, or an empty one where the step's product is unknown. The
+    cover is framed by the rule every product picture follows (whole, its own
+    edges continued — never cut or banded). */
 const Thumb = ({ product, className = "" }) => (
   <span className={`sf-plate ${styles.thumb} ${className}`.trim()}>
     {product ? (
-      <img
-        src={stageSrc(product, { w: THUMB_WIDTH })}
+      <CloudinaryImage
+        fill
+        src={primaryImageUrl(product)}
         alt=""
-        loading="lazy"
-        decoding="async"
-        onError={onImageError}
+        widths={THUMB_WIDTHS}
+        sizes="40px"
       />
     ) : null}
   </span>
@@ -133,15 +133,15 @@ const RitualCard = ({ ritual, products = [], compact = false, className = "" }) 
       <Link to={ritualPath(ritual)} className={styles.link}>
         {!compact && ritual.image ? (
           <span className={`sf-placeholder-media ${styles.media}`}>
-            <img
+            {/* A photograph in a 16:10 card: cropped around its subject, so
+                the face the ritual was shot for stays in the card. */}
+            <FocusImage
               className={styles.image}
-              {...responsiveImage(ritual.image, {
-                sizes: "(min-width: 1280px) 410px, (min-width: 769px) 33vw, 100vw",
-              })}
+              src={ritual.image}
+              sizes="(min-width: 1280px) 410px, (min-width: 769px) 33vw, 100vw"
               alt=""
               loading="lazy"
               decoding="async"
-              onError={onImageError}
             />
           </span>
         ) : null}

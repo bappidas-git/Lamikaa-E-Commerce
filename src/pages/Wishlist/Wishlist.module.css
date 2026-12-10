@@ -239,8 +239,9 @@
   min-width: 0;
 }
 
+/* The product card's plate, in the product frame it is about to take. */
 .skelMedia {
-  aspect-ratio: 1;
+  aspect-ratio: var(--sf-product-ratio);
   border-radius: var(--sf-radius-lg);
 }
 

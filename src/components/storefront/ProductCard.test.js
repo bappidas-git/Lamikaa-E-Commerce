@@ -1,13 +1,17 @@
-// The card's three copy decisions are pure functions, so the rules that matter —
-// what a ritual step reads as, how a concern SLUG becomes a label, and when a
-// plate is allowed to offer a srcset — are pinned down here rather than by
-// clicking through eight grids.
+// The card's copy decisions are pure functions, so the rules that matter — what
+// a ritual step reads as, how a concern SLUG becomes a label — are pinned down
+// here rather than by clicking through eight grids, and the plate's picture is
+// checked on a rendered card: delivered whole, and offered a srcset only where
+// one is honest.
 //
 // `services/api` is mocked because importing the component would otherwise build
 // a real axios client; nothing in this file calls it.
 jest.mock("../../services/api", () => ({ __esModule: true, default: {} }));
 
-import { concernLabel, plateSources, stepLabel } from "./ProductCard";
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import ProductCard, { concernLabel, stepLabel } from "./ProductCard";
 import { normalizeProduct } from "../../utils/product";
 import brand from "../../config/brand";
 
@@ -75,30 +79,42 @@ describe("concernLabel", () => {
   });
 });
 
-describe("plateSources", () => {
+const renderCard = (product) =>
+  render(
+    <MemoryRouter>
+      <ProductCard product={product} />
+    </MemoryRouter>
+  );
+
+describe("the plate's picture", () => {
   // The fixture's cover still carries a legacy source-pixel crop; the card must
-  // deliver the WHOLE pack regardless, padded onto its own sampled ground.
-  it("pads the whole pack to the plate and offers the card's four widths", () => {
-    const { src, srcSet } = plateSources(catalogueProduct());
-    expect(src).not.toContain("c_crop");
-    expect(src).toContain("c_pad,ar_1:1");
-    expect(src).toContain("w_640");
-    expect(srcSet).not.toContain("c_crop");
+  // deliver the WHOLE picture regardless, at its own shape — the plate frames
+  // it (ui/CloudinaryImage), the URL never reshapes it.
+  it("delivers the whole cover, unreshaped, at the card's four widths", () => {
+    renderCard(catalogueProduct());
+    const img = screen.getByRole("img", { name: "label" });
+    const src = img.getAttribute("src");
+    const srcSet = img.getAttribute("srcset");
+    expect(src).not.toMatch(/c_crop|c_pad|c_fill|ar_|b_auto/);
+    expect(src).toContain("c_limit");
+    expect(srcSet).not.toMatch(/c_crop|c_pad|c_fill/);
     expect(srcSet.split(", ")).toHaveLength(4);
     expect(srcSet).toContain(" 320w");
     expect(srcSet).toContain(" 900w");
   });
 
   it("offers NO srcset for a non-Cloudinary URL — four identical candidates is a lie", () => {
-    const { src, srcSet } = plateSources(wishlistSnapshot());
-    expect(src).toBe("https://picsum.photos/seed/x/1200/1500");
-    expect(srcSet).toBeUndefined();
+    renderCard(wishlistSnapshot());
+    const img = screen.getByRole("img", { name: "Black Rice Face Wash" });
+    expect(img.getAttribute("src")).toBe("https://picsum.photos/seed/x/1200/1500");
+    expect(img.getAttribute("srcset")).toBeNull();
   });
 
   it("falls back to the inline placeholder when a product has no media at all", () => {
-    const { src, srcSet } = plateSources(normalizeProduct({ id: 9, name: "Unphotographed" }));
-    expect(src.startsWith("data:image/svg+xml")).toBe(true);
-    expect(srcSet).toBeUndefined();
+    renderCard(normalizeProduct({ id: 9, name: "Unphotographed" }));
+    const img = screen.getByRole("img", { name: "Unphotographed" });
+    expect(img.getAttribute("src").startsWith("data:image/svg+xml")).toBe(true);
+    expect(img.getAttribute("srcset")).toBeNull();
   });
 });
 

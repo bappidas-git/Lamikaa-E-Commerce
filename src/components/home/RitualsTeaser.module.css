@@ -35,6 +35,8 @@
 
 .skeleton {
   width: 100%;
+  /* The ritual card's photograph, so nothing shifts when the cards arrive. */
+  --sf-skeleton-plate-ratio: 16 / 10;
 }
 
 /* ---- Phone: one row, swiped ---------------------------------------------- */

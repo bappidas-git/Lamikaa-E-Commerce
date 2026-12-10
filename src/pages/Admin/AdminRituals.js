@@ -34,7 +34,7 @@ import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import apiService from "../../services/api";
 import { getErrorMessage } from "../../utils/errorMessage";
-import { fillSrc } from "../../utils/product";
+import AdminThumb from "./components/AdminThumb";
 import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import MarkdownField, { ContentHelp } from "./components/MarkdownField";
 import { ROUTES } from "../../utils/constants";
@@ -648,6 +648,7 @@ const AdminRituals = () => {
                         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                           <Box
                             sx={{
+                              position: "relative",
                               width: 48,
                               height: 48,
                               flexShrink: 0,
@@ -660,16 +661,11 @@ const AdminRituals = () => {
                               color: "text.disabled",
                             }}
                           >
-                            {ritual.image ? (
-                              <Box
-                                component="img"
-                                src={fillSrc(ritual.image, { w: 96, ar: "1:1" })}
-                                alt=""
-                                sx={{ width: "100%", height: "100%", objectFit: "cover" }}
-                              />
-                            ) : (
-                              <Icon icon="mdi:image-outline" style={{ fontSize: 20 }} />
-                            )}
+                            <AdminThumb
+                              src={ritual.image}
+                              size={48}
+                              fallback={<Icon icon="mdi:image-outline" style={{ fontSize: 20 }} />}
+                            />
                           </Box>
                           <Box sx={{ minWidth: 0 }}>
                             <Typography variant="body2" fontWeight={500}>
@@ -867,10 +863,11 @@ const AdminRituals = () => {
                   fullWidth
                   size="small"
                   placeholder="https://..."
-                  helperText="A portrait shot reads best — the cards are taller than they are wide."
+                  helperText="A photograph, portrait 4:5 or landscape, at least 1200 px on its long side. It is cropped around its subject (keep faces and packs away from the edges); a much taller or wider picture is shown whole instead."
                 />
                 <Box
                   sx={{
+                    position: "relative",
                     width: 72,
                     height: 90,
                     flexShrink: 0,
@@ -885,19 +882,12 @@ const AdminRituals = () => {
                     color: "text.disabled",
                   }}
                 >
-                  {form.image ? (
-                    <Box
-                      component="img"
-                      src={form.image}
-                      alt=""
-                      sx={{ width: "100%", height: "100%", objectFit: "cover" }}
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
-                    />
-                  ) : (
-                    <Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />
-                  )}
+                  <AdminThumb
+                    src={form.image}
+                    size={72}
+                    fallback={<Icon icon="mdi:image-outline" style={{ fontSize: 22 }} />}
+                    broken={<Icon icon="mdi:image-broken-variant" style={{ fontSize: 22 }} />}
+                  />
                 </Box>
               </Box>
             </Grid>

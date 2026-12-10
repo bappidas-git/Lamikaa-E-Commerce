@@ -1,8 +1,7 @@
 import { seoOrigin } from "../hooks/useSeo";
 import brand from "../config/brand";
-import { cld } from "./cloudinary";
 import { getActiveCurrency, productPath } from "./helpers";
-import { isPriceKnown, productMedia, resolvePrice, stageSrc } from "./product";
+import { isPriceKnown, plateSrc, productMedia, resolvePrice, stageSrc } from "./product";
 
 // =============================================================================
 // PAGE-LEVEL STRUCTURED DATA
@@ -181,12 +180,13 @@ export const productJsonLd = (
   const origin = seoOrigin();
   const pageUrl = absoluteUrl(url || productPath(product), origin);
 
-  // The stage image first (the crop the page itself opens on), then the rest of
-  // the gallery in authored order. Deduped, because the stage image IS one of
-  // the gallery rows whenever the product carries no crop.
+  // The primary picture first (the one the page itself opens on), then the rest
+  // of the gallery in authored order — every one whole, at its own shape, by the
+  // same delivery rule. Deduped, because the primary picture IS one of the
+  // gallery rows.
   const gallery = productMedia(product)
     .filter((row) => row.type === "image" && row.url)
-    .map((row) => cld(row.url, { w: 1200 }));
+    .map((row) => plateSrc(row.url, { w: 1200 }));
   const image = Array.from(
     new Set([stageSrc(product, { w: 1200 }), ...gallery].filter(Boolean))
   );

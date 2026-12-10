@@ -2,8 +2,7 @@ import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Icon } from "@iconify/react";
 import { RISE, reveal } from "../../theme/motion";
-import { onImageError } from "../../utils/helpers";
-import { responsiveImage } from "../../utils/cloudinary";
+import FocusImage from "../ui/FocusImage";
 import styles from "./ImpactTriptych.module.css";
 
 // =============================================================================
@@ -41,12 +40,13 @@ import styles from "./ImpactTriptych.module.css";
 // enterprise" reads as a claim that it has already happened, which is precisely
 // what BRAND.md §3.9 forbids. A dot is a dot.
 //
-// The photographs are plain <img>, not `CloudinaryImage` — the element's own
-// class carries the layout — but they are delivered the same way:
-// `responsiveImage()` hands a Cloudinary upload over as a resized srcset rather
-// than the multi-megabyte master, and leaves any other URL untouched. Each carries
-// `.sf-placeholder-media` and `alt=""` — they are decorative, and describing a
-// scene the brand has not photographed would be inventing one.
+// The photographs are `ui/FocusImage` — its class sizes the frame they fill —
+// delivered as a resized srcset rather than the multi-megabyte master and
+// cropped by Cloudinary around their subject to the shape they are drawn at (or
+// shown whole, when that crop would gut one); any other URL is left untouched.
+// Each sits in a `.sf-placeholder-media` frame and carries `alt=""` — they are
+// decorative, and describing a scene the brand has not photographed would be
+// inventing one.
 // =============================================================================
 
 /**
@@ -144,15 +144,13 @@ const ImpactTriptych = ({
         >
           {showImages && column.image ? (
             <div className={`sf-placeholder-media ${styles.media}`}>
-              <img
+              <FocusImage
                 className={styles.image}
-                {...responsiveImage(column.image, {
-                  sizes: "(min-width: 1280px) 410px, (min-width: 1025px) 33vw, 100vw",
-                })}
+                src={column.image}
+                sizes="(min-width: 1280px) 410px, (min-width: 1025px) 33vw, 100vw"
                 alt=""
                 loading="lazy"
                 decoding="async"
-                onError={onImageError}
               />
             </div>
           ) : null}

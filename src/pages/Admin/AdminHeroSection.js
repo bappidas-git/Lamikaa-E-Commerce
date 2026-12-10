@@ -38,13 +38,9 @@ import { ADMIN_PALETTE } from "../../theme/adminTheme";
 import { cld, cldVideoFrame } from "../../utils/cloudinary";
 import { videoProviderLabel, videoThumbnail } from "../../utils/videoSource";
 import { useStoreSettings } from "../../context/StoreSettingsContext";
-import {
-  fillSrc,
-  primaryImage,
-  resolvePrice,
-  stageFillSrc,
-  stageSrc,
-} from "../../utils/product";
+import { primaryImage, primaryImageUrl, resolvePrice } from "../../utils/product";
+import CloudinaryImage from "../../components/ui/CloudinaryImage";
+import AdminThumb from "./components/AdminThumb";
 import ListEditor from "./components/ListEditor";
 import {
   DEFAULT_HERO_BACKGROUND,
@@ -1367,12 +1363,10 @@ const previewCardWidth = ({ preset, device, scale, height }) => {
 // gives them 560px and a wider gap. A merchant choosing "card centred, copy
 // either side" is entitled to see what each of them does with it.
 //
-// THE PRODUCT CARD IS DELIVERED THE WAY THE HERO DELIVERS IT — `stageFillSrc`
-// (`c_fill,g_center`) and `object-fit: cover`, at 1:1 on the phone and 4:5
-// above it. It used to ask for `stageSrc`, which PADS the whole shot onto a
-// band of sampled brown: the rule the storefront left behind when the covers
-// became photographs, so the preview was quietly showing every merchant the old
-// crop of their own product.
+// THE CARD IS FRAMED THE WAY THE HERO FRAMES IT — the same `CloudinaryImage`
+// and the same rule (utils/imageFrame.js), in the same 1:1 on the phone and 4:5
+// above it. A preview that reshaped the picture its own way would quietly show
+// every merchant a crop the storefront never draws.
 const SlidePreview = ({
   entry,
   index,
@@ -1408,14 +1402,15 @@ const SlidePreview = ({
   const plateAlpha = panel.strength / 100;
 
   // The card's ratio is the device's: a phone plate is square, every wider one
-  // is the 4:5 the spreads were drawn with. The delivered file carries the same
-  // ratio, so the browser's `cover` has nothing left to cut.
-  const cardRatio = mobile ? "1:1" : "4:5";
+  // is the 4:5 the spreads were drawn with. The picture goes in AS UPLOADED and
+  // `CloudinaryImage` frames it by the storefront's own rule — filled when that
+  // costs a sliver, shown whole with its edges continued when it would cost
+  // more — so what the merchant sees here is what the hero will draw.
   const media = isProduct ? primaryImage(product) : null;
-  const cardSrc = isProduct
-    ? stageFillSrc(product, { w: 520, ar: cardRatio })
-    : fillSrc(heroBackgroundSrc(slide.media, mobile), { w: 520, ar: cardRatio });
-  const drawCard = layout.showMedia && Boolean(cardSrc);
+  const cardUrl = isProduct
+    ? primaryImageUrl(product)
+    : heroBackgroundSrc(slide.media, mobile);
+  const drawCard = layout.showMedia && Boolean(cardUrl);
 
   const { known, price } = resolvePrice(product);
   const eyebrow = isProduct
@@ -1738,15 +1733,7 @@ const SlidePreview = ({
         boxShadow: "0 8px 24px rgba(20, 14, 6, 0.18)",
       }}
     >
-      <Box
-        component="img"
-        src={cardSrc}
-        alt=""
-        sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-        onError={(e) => {
-          e.currentTarget.style.display = "none";
-        }}
-      />
+      <CloudinaryImage fill src={cardUrl} alt="" widths={[320, 520]} sizes="260px" />
     </Box>
   );
 
@@ -1922,12 +1909,14 @@ const SlideRow = ({
   const isProduct = kind === "product";
   const media = isProduct ? primaryImage(product) : null;
   const film = heroBackgroundVideoSrc(background, false);
-  // A 64px well: the product's square plate, or the poster's own card falling
-  // back to the picture behind it — or, behind a Cloudinary film with no
-  // picture, the frame cut from it — all delivered at that size rather than as
-  // the master they were uploaded as.
+  // A 64px well: the product's cover (framed by the storefront's own rule, as
+  // every product thumbnail is), or the poster's own card falling back to the
+  // picture behind it — or, behind a Cloudinary film with no picture, the frame
+  // cut from it — all delivered at that size rather than as the master they
+  // were uploaded as.
+  const productThumb = isProduct ? primaryImageUrl(product) : "";
   const thumbSrc = isProduct
-    ? stageSrc(product, { w: 200, ar: "1:1" })
+    ? productThumb
     : cld(
         heroBackgroundSrc(slide.media, false) || heroBackgroundSrc(background, false),
         { w: 200 }
@@ -2011,6 +2000,7 @@ const SlideRow = ({
           <Grid item xs="auto">
             <Box
               sx={{
+                position: "relative",
                 width: { xs: 56, sm: 64 },
                 height: { xs: 56, sm: 64 },
                 borderRadius: 1,
@@ -2023,16 +2013,18 @@ const SlideRow = ({
                 opacity: slide.enabled ? 1 : 0.6,
               }}
             >
-              {thumbSrc ? (
+              {productThumb ? (
+                <AdminThumb
+                  src={productThumb}
+                  size={64}
+                  fallback={<Icon icon="mdi:image-off-outline" style={{ fontSize: 22 }} />}
+                />
+              ) : thumbSrc ? (
                 <Box
                   component="img"
                   src={thumbSrc}
                   alt=""
-                  sx={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: isProduct ? "contain" : "cover",
-                  }}
+                  sx={{ width: "100%", height: "100%", objectFit: "cover" }}
                 />
               ) : (
                 <Icon
