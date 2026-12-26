@@ -70,6 +70,8 @@ Route::middleware(['auth:customer', 'active'])->group(function () {
     Route::get('orders/number/{orderNumber}', [C\OrderController::class, 'showByNumber']);
     Route::get('orders/{id}', [C\OrderController::class, 'show']);
     Route::post('orders/{id}/cancel', [C\OrderController::class, 'cancel']);
+    Route::post('payments/razorpay/order', [C\PaymentController::class, 'createOrder'])->middleware('throttle:orders');
+    Route::post('payments/razorpay/verify', [C\PaymentController::class, 'verify'])->middleware('throttle:orders');
 
     Route::get('wallet/balance', [C\WalletController::class, 'balance']);
     Route::get('wallet/transactions', [C\WalletController::class, 'transactions']);

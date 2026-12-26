@@ -10,7 +10,8 @@
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
-        "opcodesio/log-viewer": "^3.24"
+        "opcodesio/log-viewer": "^3.24",
+        "razorpay/razorpay": "2.*"
     },
     "require-dev": {
         "barryvdh/laravel-debugbar": "^3.16",

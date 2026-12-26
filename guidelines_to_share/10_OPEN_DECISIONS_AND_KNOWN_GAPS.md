@@ -88,6 +88,13 @@ stock; `original_payment` refunds call Razorpay's refund API at "initiate" and a
 the `refund.processed` webhook. The key **secret** lives only in the backend `.env`; the public
 key id may be exposed through `GET /settings → payment.razorpayKeyId`.
 
+The backend `POST /payments/razorpay/order` and `POST /payments/razorpay/verify` endpoints are
+implemented. The first creates the gateway order from the server-stored payable amount; the
+second verifies the Checkout signature and records the payment. The current storefront does not
+call them yet. The internal order service also supports fetching a Razorpay order, updating its
+notes, and fetching its payments; these operations are not exposed as HTTP routes. Webhooks
+remain unimplemented.
+
 **Default until decided:** `ONLINE_PAYMENTS_MODE=disabled` in production, `mock` in staging.
 
 ---

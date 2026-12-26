@@ -104,6 +104,8 @@ CORS_ALLOWED_ORIGINS=https://lamikanaturals.com,https://www.lamikanaturals.com
 RETURN_WINDOW_DAYS=7
 REVIEWS_INCLUDE_SAMPLE=false
 ONLINE_PAYMENTS_MODE=disabled              # disabled | mock | razorpay  — doc 10 §1
+RAZORPAY_KEY_ID=                            # required when ONLINE_PAYMENTS_MODE=razorpay
+RAZORPAY_KEY_SECRET=
 
 # Outgoing mail (order confirmations etc. — doc 10 §4)
 MAIL_MAILER=smtp
